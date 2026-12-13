@@ -135,6 +135,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-g
     <div class="header-buttons">
       <button class="btn btn-primary" onclick="openAddModal()">+ Add PDF</button>
       <button class="btn btn-dict" id="dictToggleBtn" onclick="toggleDictPanel()">Dictionary</button>
+      <button class="btn btn-dict" onclick="setProxy()">Server</button>
       <button class="btn btn-secondary" onclick="toggleSidebar()">Menu</button>
     </div>
   </div>
@@ -240,7 +241,15 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
 // Local files always work. For URLs we race: direct streaming (fast when the
 // host allows CORS) against several public CORS proxies. First success wins.
 // If you ever deploy your own proxy, put its URL here (e.g. 'https://x.app/api/pdf-proxy')
-const CUSTOM_PROXY_BASE = '';
+const DEFAULT_PROXY = 'https://continua.toadlover9576.workers.dev'; // optional: bake your Worker URL in here, e.g. 'https://continua.yourname.workers.dev'
+let CUSTOM_PROXY_BASE = (localStorage.getItem('continuaProxy') || DEFAULT_PROXY).replace(/\/+$/, '');
+function setProxy() {
+  const v = prompt('Paste your Cloudflare Worker URL (e.g. https://continua.yourname.workers.dev). Leave blank to clear:', CUSTOM_PROXY_BASE);
+  if (v === null) return;
+  CUSTOM_PROXY_BASE = v.trim().replace(/\/+$/, '');
+  localStorage.setItem('continuaProxy', CUSTOM_PROXY_BASE);
+  alert(CUSTOM_PROXY_BASE ? 'Server saved. Re-open your PDFs.' : 'Server cleared.');
+}
 
 const PUBLIC_PROXIES = [
   u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
@@ -401,16 +410,20 @@ async function loadFromUrl(url) {
   const tasks = [];
   const attempts = [];
 
-  // Route 1: direct streaming (page 1 appears while the rest downloads)
-  const direct = pdfjsLib.getDocument({ ...PDF_OPTIONS, url });
-  direct.onProgress = ({ loaded, total }) => {
-    if (total > 0) setLoadBar(Math.min(25 + Math.round((loaded / total) * 65), 89));
+  // Streaming routes (page 1 appears while the rest downloads, range requests)
+  const streamRoute = src => {
+    const t = pdfjsLib.getDocument({ ...PDF_OPTIONS, url: src });
+    t.onProgress = ({ loaded, total }) => {
+      if (total > 0) setLoadBar(Math.min(25 + Math.round((loaded / total) * 65), 89));
+    };
+    tasks.push(t);
+    attempts.push(t.promise.then(doc => ({ doc, task: t })));
   };
-  tasks.push(direct);
-  attempts.push(direct.promise.then(doc => ({ doc, task: direct })));
+  if (CUSTOM_PROXY_BASE) streamRoute(CUSTOM_PROXY_BASE + '?url=' + encodeURIComponent(url));
+  streamRoute(url);
 
-  // Routes 2..n: CORS proxies, fetched as bytes
-  getProxyUrls(url).forEach(p => {
+  // Public proxies only as a fallback when you have no server of your own
+  (CUSTOM_PROXY_BASE ? [] : getProxyUrls(url)).forEach(p => {
     attempts.push((async () => {
       const buf = await fetchBytes(p, 25000);
       const task = pdfjsLib.getDocument({ ...PDF_OPTIONS, data: copyBytes(buf) });
@@ -459,7 +472,7 @@ async function loadPdfFast(url, bookId) {
     win = await loadFromUrl(url);
   } catch (_) {
     setLoadBar(0);
-    throw new Error('Could not load this PDF from the link (the site may block outside access). Download it and use "Upload from Computer" instead.');
+    throw new Error((CUSTOM_PROXY_BASE ? 'Your server could not fetch this link. Check the URL opens as a PDF in a normal tab, and that your Worker URL (Server button) is correct.' : 'No server set. Click "Server" in the top bar and paste your Cloudflare Worker URL (see worker.js), or use "Upload from Computer".'));
   }
 
   sessionDocCache.set(bookId, win.doc);
