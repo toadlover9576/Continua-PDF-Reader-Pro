@@ -1,740 +1,336 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta name="google-site-verification" content="E7knuFVZA_dGkubXqO4pMzNhFaQk7aSImN985b-rjGs" />
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Continua | PDF Reader Pro</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 1600px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            height: calc(100vh - 40px);
-        }
-
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .header h1 { font-size: 28px; font-weight: 600; }
-        .header-buttons { display: flex; gap: 10px; }
-
-        .btn {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 500;
-            transition: all 0.3s;
-        }
-
-        .btn-primary { background: white; color: #667eea; }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
-        .btn-secondary { background: rgba(255,255,255,0.2); color: white; border: 1px solid white; }
-        .btn-secondary:hover { background: rgba(255,255,255,0.3); }
-        .btn-dict { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.4); }
-        .btn-dict:hover { background: rgba(255,255,255,0.25); }
-        .btn-dict.dict-active { background: white; color: #764ba2; }
-
-        .main-content { display: flex; flex: 1; overflow: hidden; }
-
-        .sidebar {
-            width: 300px;
-            background: #f8f9fa;
-            border-right: 1px solid #e0e0e0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .sidebar-tabs { display: flex; background: #e9ecef; border-bottom: 1px solid #dee2e6; }
-
-        .tab {
-            flex: 1;
-            padding: 15px;
-            text-align: center;
-            cursor: pointer;
-            font-weight: 500;
-            color: #6c757d;
-            transition: all 0.3s;
-            border-bottom: 3px solid transparent;
-        }
-
-        .tab.active { color: #667eea; background: white; border-bottom-color: #667eea; }
-
-        .tab-content { flex: 1; overflow-y: auto; padding: 20px; }
-
-        .folder-bar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
-            margin-bottom: 8px;
-        }
-
-        .folder-select {
-            flex: 1 1 120px;
-            min-width: 120px;
-            padding: 6px 8px;
-            border-radius: 8px;
-            border: 1px solid #ced4da;
-            font-size: 12px;
-            background: #ffffff;
-        }
-
-        .folder-pill {
-            flex: 0 0 auto;
-            padding: 4px 8px;
-            border-radius: 999px;
-            background: #e9ecef;
-            font-size: 11px;
-            cursor: pointer;
-            transition: all 0.2s;
-            white-space: nowrap;
-        }
-
-        .folder-pill:hover { background: #dee2e6; }
-
-        #folderPalette { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-
-        .library-item {
-            background: white;
-            padding: 15px;
-            margin-bottom: 10px;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.3s;
-            border: 2px solid #e0e0e0;
-            user-select: none;
-            position: relative;
-            display: flex;
-            gap: 12px;
-            align-items: flex-start;
-        }
-
-        .library-item:hover { border-color: #667eea; transform: translateX(5px); box-shadow: 0 5px 15px rgba(102,126,234,0.2); }
-        .library-item.active { border-color: #667eea; background: #f0f4ff; }
-        .library-item.dragging { opacity: 0.6; box-shadow: 0 0 0 2px #764ba2; }
-        .library-item.drag-over { border-color: #764ba2; box-shadow: 0 0 0 2px #667eea; transform: translateX(5px) scale(1.02); }
-
-        .library-item-main { flex: 1; }
-        .library-item-title { font-weight: 600; color: #333; margin-bottom: 5px; font-size: 14px; }
-        .library-item-progress { font-size: 12px; color: #6c757d; margin-bottom: 8px; }
-
-        .progress-bar { height: 4px; background: #e0e0e0; border-radius: 2px; overflow: hidden; }
-        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.3s; }
-
-        .library-item-right { display: flex; flex-direction: column; gap: 4px; }
-
-        .book-menu-btn {
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            font-size: 18px;
-            line-height: 1;
-            padding: 2px 4px;
-            color: #666;
-        }
-        .book-menu-btn:hover { color: #667eea; }
-
-        .book-menu-dropdown {
-            position: absolute;
-            right: 10px;
-            top: 35px;
-            background: white;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            min-width: 180px;
-            z-index: 100;
-            display: none;
-        }
-        .book-menu-dropdown.open { display: block; }
-        .book-menu-item { padding: 8px 10px; font-size: 13px; cursor: pointer; }
-        .book-menu-item:hover { background: #f1f3f5; }
-        .book-menu-item.disabled { color: #adb5bd; cursor: default; }
-
-        .toc-item {
-            padding: 10px;
-            cursor: pointer;
-            border-radius: 5px;
-            margin-bottom: 5px;
-            transition: all 0.2s;
-            font-size: 14px;
-        }
-        .toc-item:hover { background: #e9ecef; }
-
-        .viewer-container { flex: 1; display: flex; flex-direction: column; background: #525659; min-width: 0; }
-
-        .toolbar {
-            background: #2c3034;
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: white;
-        }
-
-        .toolbar-left, .toolbar-right { display: flex; gap: 10px; align-items: center; }
-
-        .toolbar-btn {
-            background: #3c4044;
-            color: white;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-        .toolbar-btn:hover { background: #4c5054; }
-        .toolbar-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        .page-info { display: flex; align-items: center; gap: 10px; }
-
-        .page-input {
-            width: 60px;
-            padding: 5px;
-            border-radius: 5px;
-            border: 1px solid #5c6064;
-            background: #3c4044;
-            color: white;
-            text-align: center;
-        }
-
-        .pdf-viewer {
-            flex: 1;
-            overflow-y: auto;
-            display: flex;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .pdf-canvas-container { background: white; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
-
-        .loading-skeleton {
-            background: white;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
-            position: relative;
-            overflow: hidden;
-        }
-        .loading-skeleton::after {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(102,126,234,0.15), transparent);
-            animation: shimmer 1s infinite;
-        }
-        @keyframes shimmer { to { left: 100%; } }
-
-        .load-bar {
-            position: fixed;
-            top: 0; left: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #667eea, #764ba2);
-            transition: width 0.2s ease;
-            z-index: 9999;
-            border-radius: 0 2px 2px 0;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(0,0,0,0.7);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .modal.active { display: flex; }
-
-        .modal-content {
-            background: white;
-            padding: 30px;
-            border-radius: 15px;
-            width: 90%;
-            max-width: 500px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-        }
-
-        .modal-header { font-size: 24px; font-weight: 600; margin-bottom: 20px; color: #333; }
-        .form-group { margin-bottom: 20px; }
-        .form-label { display: block; margin-bottom: 8px; font-weight: 500; color: #555; }
-
-        .form-input {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 14px;
-            transition: all 0.3s;
-        }
-        .form-input:focus { outline: none; border-color: #667eea; }
-
-        .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; }
-
-        .empty-state { text-align: center; padding: 40px 20px; color: #6c757d; }
-        .empty-state-icon { font-size: 48px; margin-bottom: 15px; }
-
-        .zoom-control { display: flex; align-items: center; gap: 10px; }
-
-        .delete-btn {
-            background: #dc3545;
-            color: white;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 12px;
-            margin-top: 5px;
-        }
-        .delete-btn:hover { background: #c82333; }
-
-        .cache-badge {
-            display: inline-block;
-            font-size: 9px;
-            background: #28a745;
-            color: white;
-            padding: 1px 5px;
-            border-radius: 999px;
-            margin-left: 4px;
-            vertical-align: middle;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-        }
-
-        ::-webkit-scrollbar { width: 10px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #888; border-radius: 5px; }
-        ::-webkit-scrollbar-thumb:hover { background: #555; }
-
-        /*  DICTIONARY PANEL  */
-        .dict-panel {
-            width: 0;
-            min-width: 0;
-            background: #fafafa;
-            border-left: 1px solid #e0e0e0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: width 0.3s ease, min-width 0.3s ease;
-            flex-shrink: 0;
-        }
-        .dict-panel.open {
-            width: 360px;
-            min-width: 320px;
-        }
-        .dict-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 16px 18px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-shrink: 0;
-        }
-        .dict-header-title { font-size: 15px; font-weight: 600; flex: 1; }
-        .dict-close-btn {
-            background: rgba(255,255,255,0.2);
-            border: none;
-            color: white;
-            cursor: pointer;
-            border-radius: 6px;
-            padding: 4px 10px;
-            font-size: 16px;
-            line-height: 1;
-        }
-        .dict-close-btn:hover { background: rgba(255,255,255,0.35); }
-        .dict-search-wrap {
-            padding: 14px 16px;
-            border-bottom: 1px solid #e0e0e0;
-            flex-shrink: 0;
-            display: flex;
-            gap: 8px;
-        }
-        .dict-input {
-            flex: 1;
-            padding: 9px 12px;
-            border: 1.5px solid #d0d0d0;
-            border-radius: 8px;
-            font-size: 14px;
-            background: white;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        .dict-input:focus { border-color: #667eea; }
-        .dict-lookup-btn {
-            padding: 9px 14px;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 500;
-            white-space: nowrap;
-        }
-        .dict-lookup-btn:hover { opacity: 0.9; }
-        .dict-body { flex: 1; overflow-y: auto; padding: 16px; }
-        .dict-empty { text-align: center; padding: 40px 20px; color: #999; }
-        .dict-empty-icon { font-size: 36px; margin-bottom: 12px; color: #ccc; }
-        .dict-word-heading { font-size: 22px; font-weight: 700; color: #222; margin-bottom: 2px; }
-        .dict-phonetic { font-size: 14px; color: #764ba2; font-style: italic; margin-bottom: 10px; }
-        .dict-audio-btn {
-            background: none;
-            border: 1.5px solid #764ba2;
-            color: #764ba2;
-            border-radius: 6px;
-            padding: 3px 10px;
-            font-size: 12px;
-            cursor: pointer;
-            margin-left: 8px;
-            vertical-align: middle;
-        }
-        .dict-audio-btn:hover { background: #f0eaff; }
-        .dict-section { margin-bottom: 16px; }
-        .dict-pos-badge {
-            display: inline-block;
-            font-size: 11px;
-            font-weight: 600;
-            background: #ede9fe;
-            color: #5b21b6;
-            padding: 2px 9px;
-            border-radius: 999px;
-            margin-bottom: 8px;
-            letter-spacing: 0.4px;
-        }
-        .dict-definition {
-            font-size: 14px;
-            color: #333;
-            margin-bottom: 6px;
-            padding-left: 12px;
-            border-left: 3px solid #c4b5fd;
-        }
-        .dict-example {
-            font-size: 13px;
-            color: #666;
-            font-style: italic;
-            padding-left: 12px;
-            margin-top: 2px;
-            margin-bottom: 8px;
-        }
-        .dict-divider { height: 1px; background: #eee; margin: 12px 0; }
-        .dict-meta-label {
-            font-size: 11px;
-            font-weight: 600;
-            color: #888;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 5px;
-        }
-        .dict-synonyms { display: flex; flex-wrap: wrap; gap: 6px; }
-        .dict-syn-pill {
-            font-size: 12px;
-            background: #f0f4ff;
-            color: #667eea;
-            border: 1px solid #c7d2fe;
-            border-radius: 999px;
-            padding: 3px 10px;
-            cursor: pointer;
-        }
-        .dict-syn-pill:hover { background: #e0e7ff; }
-        .dict-error {
-            color: #c0392b;
-            font-size: 14px;
-            padding: 12px;
-            background: #fef2f2;
-            border-radius: 8px;
-            border: 1px solid #fecaca;
-            margin-bottom: 14px;
-        }
-        .dict-loading { text-align: center; padding: 30px; color: #667eea; font-size: 14px; }
-        .dict-spinner {
-            display: inline-block;
-            width: 20px; height: 20px;
-            border: 2px solid #e0e0e0;
-            border-top-color: #667eea;
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
-            margin-bottom: 8px;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .dict-history { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-        .dict-hist-pill {
-            font-size: 11px;
-            background: #f3f4f6;
-            color: #555;
-            border: 1px solid #d1d5db;
-            border-radius: 999px;
-            padding: 2px 8px;
-            cursor: pointer;
-        }
-        .dict-hist-pill:hover { background: #e5e7eb; }
-        .dict-origin {
-            font-size: 13px;
-            color: #555;
-            font-style: italic;
-            background: #f8f8ff;
-            border-left: 3px solid #a5b4fc;
-            padding: 8px 10px;
-            border-radius: 0 6px 6px 0;
-            margin-top: 4px;
-        }
-        .dict-source {
-            margin-top: 14px;
-            font-size: 11px;
-            color: #bbb;
-        }
-        .dict-source a { color: #bbb; }
-    </style>
+<meta name="google-site-verification" content="E7knuFVZA_dGkubXqO4pMzNhFaQk7aSImN985b-rjGs" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Continua | PDF Reader Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:20px}
+.container{max-width:1600px;margin:0 auto;background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 40px)}
+.header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:20px 30px;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:28px;font-weight:600}
+.header-buttons{display:flex;gap:10px}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;transition:all .3s}
+.btn-primary{background:#fff;color:#667eea}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,0,0,.2)}
+.btn-secondary{background:rgba(255,255,255,.2);color:#fff;border:1px solid #fff}
+.btn-secondary:hover{background:rgba(255,255,255,.3)}
+.btn-dict{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.btn-dict:hover{background:rgba(255,255,255,.25)}
+.btn-dict.dict-active{background:#fff;color:#764ba2}
+.main-content{display:flex;flex:1;overflow:hidden}
+.sidebar{width:300px;background:#f8f9fa;border-right:1px solid #e0e0e0;display:flex;flex-direction:column;overflow:hidden}
+.sidebar-tabs{display:flex;background:#e9ecef;border-bottom:1px solid #dee2e6}
+.tab{flex:1;padding:15px;text-align:center;cursor:pointer;font-weight:500;color:#6c757d;transition:all .3s;border-bottom:3px solid transparent}
+.tab.active{color:#667eea;background:#fff;border-bottom-color:#667eea}
+.tab-content{flex:1;overflow-y:auto;padding:20px}
+.folder-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.folder-select{flex:1 1 120px;min-width:120px;padding:6px 8px;border-radius:8px;border:1px solid #ced4da;font-size:12px;background:#fff}
+.folder-pill{flex:0 0 auto;padding:4px 8px;border-radius:999px;background:#e9ecef;font-size:11px;cursor:pointer;transition:all .2s;white-space:nowrap;border:none}
+.folder-pill:hover{background:#dee2e6}
+#folderPalette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.library-item{background:#fff;padding:15px;margin-bottom:10px;border-radius:10px;cursor:pointer;transition:all .3s;border:2px solid #e0e0e0;user-select:none;position:relative;display:flex;gap:12px;align-items:flex-start}
+.library-item:hover{border-color:#667eea;transform:translateX(5px);box-shadow:0 5px 15px rgba(102,126,234,.2)}
+.library-item.active{border-color:#667eea;background:#f0f4ff}
+.library-item.dragging{opacity:.6;box-shadow:0 0 0 2px #764ba2}
+.library-item.drag-over{border-color:#764ba2;box-shadow:0 0 0 2px #667eea;transform:translateX(5px) scale(1.02)}
+.library-item-main{flex:1}
+.library-item-title{font-weight:600;color:#333;margin-bottom:5px;font-size:14px;word-break:break-word}
+.library-item-progress{font-size:12px;color:#6c757d;margin-bottom:8px}
+.progress-bar{height:4px;background:#e0e0e0;border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#667eea,#764ba2);transition:width .3s}
+.library-item-right{display:flex;flex-direction:column;gap:4px}
+.book-menu-btn{background:transparent;border:none;cursor:pointer;font-size:18px;line-height:1;padding:2px 4px;color:#666}
+.book-menu-btn:hover{color:#667eea}
+.book-menu-dropdown{position:absolute;right:10px;top:35px;background:#fff;border:1px solid #dee2e6;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);min-width:180px;z-index:100;display:none}
+.book-menu-dropdown.open{display:block}
+.book-menu-item{padding:8px 10px;font-size:13px;cursor:pointer}
+.book-menu-item:hover{background:#f1f3f5}
+.book-menu-item.disabled{color:#adb5bd;cursor:default}
+.toc-item{padding:10px;cursor:pointer;border-radius:5px;margin-bottom:5px;transition:all .2s;font-size:14px}
+.toc-item:hover{background:#e9ecef}
+.viewer-container{flex:1;display:flex;flex-direction:column;background:#525659;min-width:0}
+.toolbar{background:#2c3034;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;color:#fff;flex-wrap:wrap;gap:8px}
+.toolbar-left,.toolbar-right{display:flex;gap:10px;align-items:center}
+.toolbar-btn{background:#3c4044;color:#fff;border:none;padding:8px 15px;border-radius:5px;cursor:pointer;font-size:14px;transition:all .2s}
+.toolbar-btn:hover{background:#4c5054}
+.toolbar-btn:disabled{opacity:.5;cursor:not-allowed}
+.page-info{display:flex;align-items:center;gap:10px}
+.page-input{width:60px;padding:5px;border-radius:5px;border:1px solid #5c6064;background:#3c4044;color:#fff;text-align:center}
+.pdf-viewer{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:20px}
+.pdf-canvas-container{background:#fff;box-shadow:0 5px 20px rgba(0,0,0,.3);flex-shrink:0}
+.loading-skeleton{background:#fff;box-shadow:0 5px 20px rgba(0,0,0,.3);position:relative;overflow:hidden;flex-shrink:0}
+.loading-skeleton::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(102,126,234,.15),transparent);animation:shimmer 1s infinite}
+@keyframes shimmer{to{left:100%}}
+.load-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#667eea,#764ba2);transition:width .2s ease;z-index:9999;border-radius:0 2px 2px 0}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);justify-content:center;align-items:center;z-index:1000}
+.modal.active{display:flex}
+.modal-content{background:#fff;padding:30px;border-radius:15px;width:90%;max-width:500px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal-header{font-size:24px;font-weight:600;margin-bottom:20px;color:#333}
+.form-group{margin-bottom:20px}
+.form-label{display:block;margin-bottom:8px;font-weight:500;color:#555}
+.form-input{width:100%;padding:12px;border:2px solid #e0e0e0;border-radius:8px;font-size:14px;transition:all .3s}
+.form-input:focus{outline:none;border-color:#667eea}
+.modal-buttons{display:flex;gap:10px;justify-content:flex-end}
+.empty-state{text-align:center;padding:40px 20px;color:#6c757d}
+.empty-state-icon{font-size:48px;margin-bottom:15px}
+.pdf-viewer .empty-state{color:#cfd4da}
+.zoom-control{display:flex;align-items:center;gap:10px}
+.delete-btn{background:#dc3545;color:#fff;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;font-size:12px;margin-top:5px}
+.delete-btn:hover{background:#c82333}
+.cache-badge{display:inline-block;font-size:9px;background:#28a745;color:#fff;padding:1px 5px;border-radius:999px;margin-left:4px;vertical-align:middle;font-weight:600;letter-spacing:.3px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#f1f1f1}
+::-webkit-scrollbar-thumb{background:#888;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#555}
+/* DICTIONARY PANEL */
+.dict-panel{width:0;min-width:0;background:#fafafa;border-left:1px solid #e0e0e0;display:flex;flex-direction:column;overflow:hidden;transition:width .3s ease,min-width .3s ease;flex-shrink:0}
+.dict-panel.open{width:360px;min-width:320px}
+.dict-header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.dict-header-title{font-size:15px;font-weight:600;flex:1}
+.dict-close-btn{background:rgba(255,255,255,.2);border:none;color:#fff;cursor:pointer;border-radius:6px;padding:4px 10px;font-size:16px;line-height:1}
+.dict-close-btn:hover{background:rgba(255,255,255,.35)}
+.dict-search-wrap{padding:14px 16px;border-bottom:1px solid #e0e0e0;flex-shrink:0;display:flex;gap:8px}
+.dict-input{flex:1;padding:9px 12px;border:1.5px solid #d0d0d0;border-radius:8px;font-size:14px;background:#fff;outline:none;transition:border-color .2s;min-width:0}
+.dict-input:focus{border-color:#667eea}
+.dict-lookup-btn{padding:9px 14px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.dict-lookup-btn:hover{opacity:.9}
+.dict-body{flex:1;overflow-y:auto;padding:16px}
+.dict-empty{text-align:center;padding:40px 20px;color:#999}
+.dict-empty-icon{font-size:36px;margin-bottom:12px;color:#ccc}
+.dict-word-heading{font-size:22px;font-weight:700;color:#222;margin-bottom:2px}
+.dict-phonetic{font-size:14px;color:#764ba2;font-style:italic;margin-bottom:10px}
+.dict-audio-btn{background:none;border:1.5px solid #764ba2;color:#764ba2;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;margin-left:8px;vertical-align:middle}
+.dict-audio-btn:hover{background:#f0eaff}
+.dict-section{margin-bottom:16px}
+.dict-pos-badge{display:inline-block;font-size:11px;font-weight:600;background:#ede9fe;color:#5b21b6;padding:2px 9px;border-radius:999px;margin-bottom:8px;letter-spacing:.4px}
+.dict-definition{font-size:14px;color:#333;margin-bottom:6px;padding-left:12px;border-left:3px solid #c4b5fd;white-space:pre-wrap}
+.dict-example{font-size:13px;color:#666;font-style:italic;padding-left:12px;margin-top:2px;margin-bottom:8px}
+.dict-divider{height:1px;background:#eee;margin:12px 0}
+.dict-meta-label{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.dict-synonyms{display:flex;flex-wrap:wrap;gap:6px}
+.dict-syn-pill{font-size:12px;background:#f0f4ff;color:#667eea;border:1px solid #c7d2fe;border-radius:999px;padding:3px 10px;cursor:pointer}
+.dict-syn-pill:hover{background:#e0e7ff}
+.dict-error{color:#c0392b;font-size:14px;padding:12px;background:#fef2f2;border-radius:8px;border:1px solid #fecaca;margin-bottom:14px}
+.dict-loading{text-align:center;padding:30px;color:#667eea;font-size:14px}
+.dict-spinner{display:inline-block;width:20px;height:20px;border:2px solid #e0e0e0;border-top-color:#667eea;border-radius:50%;animation:spin .7s linear infinite;margin-bottom:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dict-history{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.dict-hist-pill{font-size:11px;background:#f3f4f6;color:#555;border:1px solid #d1d5db;border-radius:999px;padding:2px 8px;cursor:pointer}
+.dict-hist-pill:hover{background:#e5e7eb}
+.dict-origin{font-size:13px;color:#555;font-style:italic;background:#f8f8ff;border-left:3px solid #a5b4fc;padding:8px 10px;border-radius:0 6px 6px 0;margin-top:4px}
+.dict-source{margin-top:14px;font-size:11px;color:#bbb}
+.dict-source a{color:#bbb}
+</style>
 </head>
 <body>
 <div class="load-bar" id="loadBar" style="width:0"></div>
 
 <div class="container">
-    <div class="header">
-        <h1>Continua | PDF Reader PRO</h1>
-        <div class="header-buttons">
-            <button class="btn btn-primary" onclick="openAddModal()">+ Add PDF</button>
-            <button class="btn btn-dict" id="dictToggleBtn" onclick="toggleDictPanel()">Dictionary</button>
-            <button class="btn btn-secondary" onclick="toggleSidebar()">Menu</button>
+  <div class="header">
+    <h1>Continua | PDF Reader PRO</h1>
+    <div class="header-buttons">
+      <button class="btn btn-primary" onclick="openAddModal()">+ Add PDF</button>
+      <button class="btn btn-dict" id="dictToggleBtn" onclick="toggleDictPanel()">Dictionary</button>
+      <button class="btn btn-secondary" onclick="toggleSidebar()">Menu</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-tabs">
+        <div class="tab active" onclick="switchTab('library')">Library</div>
+        <div class="tab" onclick="switchTab('toc')">Contents</div>
+      </div>
+      <div class="tab-content" id="libraryTab">
+        <div class="folder-bar">
+          <select id="folderSelect" class="folder-select" onchange="changeFolder()"></select>
+          <button class="folder-pill" onclick="addFolder()">+F</button>
+          <button class="folder-pill" onclick="renameFolder()">Rename</button>
+          <button class="folder-pill" onclick="deleteFolder()">Del</button>
         </div>
+        <div id="folderPalette"></div>
+        <div id="libraryList"></div>
+      </div>
+      <div class="tab-content" id="tocTab" style="display:none;">
+        <div id="tocList"></div>
+      </div>
     </div>
 
-    <div class="main-content">
-        <div class="sidebar" id="sidebar">
-            <div class="sidebar-tabs">
-                <div class="tab active" onclick="switchTab('library')">Library</div>
-                <div class="tab" onclick="switchTab('toc')">Contents</div>
-            </div>
-            <div class="tab-content" id="libraryTab">
-                <div class="folder-bar">
-                    <select id="folderSelect" class="folder-select" onchange="changeFolder()"></select>
-                    <button class="folder-pill" onclick="addFolder()">+F</button>
-                    <button class="folder-pill" onclick="renameFolder()">Rename</button>
-                    <button class="folder-pill" onclick="deleteFolder()">Del</button>
-                </div>
-                <div id="folderPalette"></div>
-                <div id="libraryList"></div>
-            </div>
-            <div class="tab-content" id="tocTab" style="display: none;">
-                <div id="tocList"></div>
-            </div>
+    <div class="viewer-container">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="toolbar-btn" onclick="prevPage()" id="prevBtn">&#8592; Previous</button>
+          <div class="page-info">
+            <input type="number" class="page-input" id="pageInput" value="1" min="1" onchange="goToPage()">
+            <span>/ <span id="totalPages">0</span></span>
+          </div>
+          <button class="toolbar-btn" onclick="nextPage()" id="nextBtn">Next &#8594;</button>
         </div>
-
-        <div class="viewer-container">
-            <div class="toolbar">
-                <div class="toolbar-left">
-                    <button class="toolbar-btn" onclick="prevPage()" id="prevBtn">&#8592; Previous</button>
-                    <div class="page-info">
-                        <input type="number" class="page-input" id="pageInput" value="1" min="1" onchange="goToPage()">
-                        <span>/ <span id="totalPages">0</span></span>
-                    </div>
-                    <button class="toolbar-btn" onclick="nextPage()" id="nextBtn">Next &#8594;</button>
-                </div>
-                <div class="toolbar-right">
-                    <div class="zoom-control">
-                        <button class="toolbar-btn" onclick="zoomOut()">-</button>
-                        <span id="zoomLevel">100%</span>
-                        <button class="toolbar-btn" onclick="zoomIn()">+</button>
-                    </div>
-                    <button class="toolbar-btn" onclick="toggleFullscreen()" id="fullscreenBtn">Fullscreen</button>
-                </div>
-            </div>
-            <div class="pdf-viewer" id="pdfViewer">
-                <div class="empty-state">
-                    <div class="empty-state-icon"></div>
-                    <h3>No PDF Loaded</h3>
-                    <p>Click "Add PDF" to load a document from URL</p>
-                </div>
-            </div>
+        <div class="toolbar-right">
+          <div class="zoom-control">
+            <button class="toolbar-btn" onclick="zoomOut()">-</button>
+            <span id="zoomLevel">100%</span>
+            <button class="toolbar-btn" onclick="zoomIn()">+</button>
+          </div>
+          <button class="toolbar-btn" onclick="toggleFullscreen()" id="fullscreenBtn">Fullscreen</button>
         </div>
-
-        <!--  DICTIONARY PANEL  -->
-        <div class="dict-panel" id="dictPanel">
-            <div class="dict-header">
-                <span class="dict-header-title">Dictionary</span>
-                <button class="dict-close-btn" onclick="toggleDictPanel()">&#215;</button>
-            </div>
-            <div class="dict-search-wrap">
-                <input
-                    type="text"
-                    class="dict-input"
-                    id="dictInput"
-                    placeholder="Type a word or phrase..."
-                    onkeydown="if(event.key==='Enter') lookupWord()"
-                    autocomplete="off"
-                    autocorrect="off"
-                    spellcheck="false"
-                >
-                <button class="dict-lookup-btn" onclick="lookupWord()">Look up</button>
-            </div>
-            <div class="dict-body" id="dictBody">
-                <div class="dict-empty">
-                    <div class="dict-empty-icon">A</div>
-                    <p style="font-size:13px;color:#aaa;line-height:1.6;">
-                        Search words, hyphenated terms, idioms, medical terms, and multi-word phrases. Results are cached on this device for fast repeat lookups.
-                    </p>
-                </div>
-            </div>
+      </div>
+      <div class="pdf-viewer" id="pdfViewer">
+        <div class="empty-state">
+          <div class="empty-state-icon"></div>
+          <h3>No PDF Loaded</h3>
+          <p>Click "Add PDF" to open a file from your computer or a link</p>
         </div>
+      </div>
     </div>
+
+    <div class="dict-panel" id="dictPanel">
+      <div class="dict-header">
+        <span class="dict-header-title">Dictionary</span>
+        <button class="dict-close-btn" onclick="toggleDictPanel()">&#215;</button>
+      </div>
+      <div class="dict-search-wrap">
+        <input type="text" class="dict-input" id="dictInput" placeholder="Type a word or phrase..." onkeydown="if(event.key==='Enter') lookupWord()" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button class="dict-lookup-btn" onclick="lookupWord()">Look up</button>
+      </div>
+      <div class="dict-body" id="dictBody">
+        <div class="dict-empty">
+          <div class="dict-empty-icon">A</div>
+          <p style="font-size:13px;color:#aaa;line-height:1.6;">Search words, hyphenated terms, idioms, medical terms, and multi-word phrases. Results are cached on this device for fast repeat lookups.</p>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="modal" id="addModal" onclick="if(event.target === this) closeAddModal()">
-    <div class="modal-content">
-        <div class="modal-header">
-            Add PDF Document
-            <button style="float:right;background:none;border:none;font-size:24px;cursor:pointer;color:#999" onclick="closeAddModal()">&#215;</button>
-        </div>
-        <div class="form-group">
-            <label class="form-label">Document Name</label>
-            <input type="text" class="form-input" id="pdfName" placeholder="Enter document name">
-        </div>
-        <div class="form-group">
-            <label class="form-label">Upload from Computer</label>
-            <input type="file" class="form-input" id="pdfFile" accept=".pdf" onchange="onFileSelected()" style="padding:8px;cursor:pointer;">
-        </div>
-        <div style="text-align:center;color:#aaa;margin:4px 0;font-size:12px;letter-spacing:1px;">— OR LOAD FROM URL —</div>
-        <div class="form-group">
-            <label class="form-label">PDF URL</label>
-            <input type="text" class="form-input" id="pdfUrl" placeholder="https://example.com/document.pdf" oninput="if(this.value) document.getElementById('pdfFile').value=''">
-        </div>
-        <div class="modal-buttons">
-            <button class="btn btn-secondary" style="color:#333;border-color:#ccc;" onclick="closeAddModal()">Cancel</button>
-            <button class="btn btn-primary" style="background:#667eea;color:white;" onclick="addPdf()">Add to Library</button>
-        </div>
+  <div class="modal-content">
+    <div class="modal-header">
+      Add PDF Document
+      <button style="float:right;background:none;border:none;font-size:24px;cursor:pointer;color:#999" onclick="closeAddModal()">&#215;</button>
     </div>
+    <div class="form-group">
+      <label class="form-label">Document Name</label>
+      <input type="text" class="form-input" id="pdfName" placeholder="Enter document name">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Upload from Computer (fastest, always works)</label>
+      <input type="file" class="form-input" id="pdfFile" accept=".pdf,application/pdf" onchange="onFileSelected()" style="padding:8px;cursor:pointer;">
+    </div>
+    <div style="text-align:center;color:#aaa;margin:4px 0;font-size:12px;letter-spacing:1px;">— OR LOAD FROM URL —</div>
+    <div class="form-group">
+      <label class="form-label">PDF URL</label>
+      <input type="text" class="form-input" id="pdfUrl" placeholder="https://example.com/document.pdf" oninput="if(this.value) document.getElementById('pdfFile').value=''">
+    </div>
+    <div class="modal-buttons">
+      <button class="btn btn-secondary" style="color:#333;border-color:#ccc;" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary" id="addBtn" style="background:#667eea;color:white;" onclick="addPdf()">Add to Library</button>
+    </div>
+  </div>
 </div>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-// ─── PROXY CONFIG ─────────────────────────────────────────────────────────────
-// When running on Replit: leave as-is (uses the built-in server proxy).
-// When hosting on GitHub Pages: replace with your deployed Replit app URL, e.g.:
-//   const PDF_PROXY_BASE = 'https://your-app-name.replit.app/api/pdf-proxy';
-const PDF_PROXY_BASE = 'https://pdf-link-loader--toadlover9576.replit.app/api/pdf-proxy';
+// ─── NO OWN SERVER NEEDED ─────────────────────────────────────────────────────
+// Local files always work. For URLs we race: direct streaming (fast when the
+// host allows CORS) against several public CORS proxies. First success wins.
+// If you ever deploy your own proxy, put its URL here (e.g. 'https://x.app/api/pdf-proxy')
+const CUSTOM_PROXY_BASE = '';
 
-// ─── FEATURE DETECT ───────────────────────────────────────────────────────────
-const SUPPORTS_OFFSCREEN = (function() {
-    try { return typeof OffscreenCanvas !== 'undefined' && !!new OffscreenCanvas(1,1).getContext('2d'); }
-    catch(_) { return false; }
-})();
+const PUBLIC_PROXIES = [
+  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u)
+];
 
-// ─── SESSION-LEVEL DOC CACHE ──────────────────────────────────────────────────
-const sessionDocCache = new Map(); // bookId → pdfDoc
+function getProxyUrls(url) {
+  const list = [];
+  if (CUSTOM_PROXY_BASE) list.push(CUSTOM_PROXY_BASE + '?url=' + encodeURIComponent(url));
+  PUBLIC_PROXIES.forEach(fn => list.push(fn(url)));
+  return list;
+}
 
-// ─── RENDER CACHE ─────────────────────────────────────────────────────────────
+// ─── CACHES ───────────────────────────────────────────────────────────────────
+const sessionDocCache = new Map();
 const renderCache = new Map();
 const RENDER_CACHE_MAX = 30;
 const renderCacheOrder = [];
-
-// ─── PRELOAD ──────────────────────────────────────────────────────────────────
 let preloadTimeout = null;
 
-// ─── PERSISTENT PDF BINARY CACHE (IndexedDB) ─────────────────────────────────
+// ─── INDEXEDDB BINARY CACHE ───────────────────────────────────────────────────
 const IDB_NAME = 'continua_pdf_cache';
 const IDB_STORE = 'pdfs';
-let idb = null;
 
-const idbReady = new Promise((resolve) => {
+const idbReady = new Promise(resolve => {
+  try {
     const req = indexedDB.open(IDB_NAME, 1);
     req.onupgradeneeded = e => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(IDB_STORE)) {
-            const store = db.createObjectStore(IDB_STORE, { keyPath: 'bookId' });
-            store.createIndex('accessed', 'accessed', { unique: false });
-        }
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        const store = db.createObjectStore(IDB_STORE, { keyPath: 'bookId' });
+        store.createIndex('accessed', 'accessed', { unique: false });
+      }
     };
-    req.onsuccess = e => { idb = e.target.result; resolve(idb); };
+    req.onsuccess = e => resolve(e.target.result);
     req.onerror = () => resolve(null);
+  } catch (_) { resolve(null); }
 });
 
 async function idbGet(bookId) {
-    try {
-        const db = await idbReady;
-        if (!db) return null;
-        return new Promise((resolve) => {
-            const tx = db.transaction(IDB_STORE, 'readonly');
-            const req = tx.objectStore(IDB_STORE).get(String(bookId));
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => resolve(null);
-        });
-    } catch(_) { return null; }
+  try {
+    const db = await idbReady; if (!db) return null;
+    return await new Promise(resolve => {
+      const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(String(bookId));
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) { return null; }
 }
 
 async function idbPut(bookId, arrayBuffer) {
-    try {
-        const db = await idbReady;
-        if (!db) return;
-        const all = await new Promise(resolve => {
-            const tx = db.transaction(IDB_STORE, 'readonly');
-            const req = tx.objectStore(IDB_STORE).index('accessed').getAllKeys();
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => resolve([]);
-        });
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        const store = tx.objectStore(IDB_STORE);
-        if (all.length >= 20) { store.delete(all[0]); }
-        store.put({ bookId: String(bookId), data: arrayBuffer, accessed: Date.now(), size: arrayBuffer.byteLength });
-    } catch(_) {}
+  try {
+    const db = await idbReady; if (!db) return;
+    const all = await new Promise(resolve => {
+      const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).index('accessed').getAllKeys();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve([]);
+    });
+    const store = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE);
+    if (all.length >= 20) store.delete(all[0]);
+    store.put({ bookId: String(bookId), data: arrayBuffer, accessed: Date.now(), size: arrayBuffer.byteLength });
+  } catch (_) {}
 }
 
 async function idbDelete(bookId) {
-    try {
-        const db = await idbReady;
-        if (!db) return;
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).delete(String(bookId));
-    } catch (_) {}
+  try {
+    const db = await idbReady; if (!db) return;
+    db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).delete(String(bookId));
+  } catch (_) {}
 }
 
 function idbTouch(bookId) {
-    idbReady.then(db => {
-        if (!db) return;
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        const store = tx.objectStore(IDB_STORE);
-        const req = store.get(String(bookId));
-        req.onsuccess = () => { if (req.result) { req.result.accessed = Date.now(); store.put(req.result); } };
-    }).catch(() => {});
+  idbReady.then(db => {
+    if (!db) return;
+    const store = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE);
+    const req = store.get(String(bookId));
+    req.onsuccess = () => { if (req.result) { req.result.accessed = Date.now(); store.put(req.result); } };
+  }).catch(() => {});
 }
 
 async function idbGetCachedIds() {
-    try {
-        const db = await idbReady;
-        if (!db) return new Set();
-        return new Promise(resolve => {
-            const tx = db.transaction(IDB_STORE, 'readonly');
-            const req = tx.objectStore(IDB_STORE).getAllKeys();
-            req.onsuccess = () => resolve(new Set(req.result.map(String)));
-            req.onerror = () => resolve(new Set());
-        });
-    } catch (_) { return new Set(); }
+  try {
+    const db = await idbReady; if (!db) return new Set();
+    return await new Promise(resolve => {
+      const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).getAllKeys();
+      req.onsuccess = () => resolve(new Set(req.result.map(String)));
+      req.onerror = () => resolve(new Set());
+    });
+  } catch (_) { return new Set(); }
 }
 
 let cachedBookIds = new Set();
@@ -742,34 +338,25 @@ idbGetCachedIds().then(ids => { cachedBookIds = ids; renderLibrary(); });
 
 // ─── STATE ────────────────────────────────────────────────────────────────────
 let library = JSON.parse(localStorage.getItem('pdfLibrary') || '[]');
-let currentPage = 1;
-let totalPages = 0;
-let scale = 1.5;
-let pdfDoc = null;
-let currentPdfId = null;
-let renderInProgress = false;
-let pendingRender = null;
+let currentPage = 1, totalPages = 0, scale = 1.5, pdfDoc = null, currentPdfId = null;
+let renderInProgress = false, pendingRender = null;
 
 let folders = JSON.parse(localStorage.getItem('pdfFolders') || '[]');
 let activeFolder = localStorage.getItem('pdfActiveFolder') || 'All';
 
 if (Array.isArray(folders) && typeof folders[0] === 'string') {
-    folders = folders.map(name => ({ id: 'fld_' + name, name, color: '#e9ecef', icon: '' }));
+  folders = folders.map(name => ({ id: 'fld_' + name, name, color: '#e9ecef', icon: '' }));
 }
 if (!folders.length) {
-    folders = [{ id: 'fld_All', name: 'All', color: '#e9ecef', icon: '' }];
-    activeFolder = 'All';
+  folders = [{ id: 'fld_All', name: 'All', color: '#e9ecef', icon: '' }];
+  activeFolder = 'All';
 }
 if (!activeFolder) activeFolder = 'All';
 
 library.forEach(b => {
-    if (!Array.isArray(b.folders)) {
-        b.folders = b.folder ? [b.folder] : ['All'];
-        delete b.folder;
-    }
-    if (!b.folders.includes('All')) b.folders.push('All');
+  if (!Array.isArray(b.folders)) { b.folders = b.folder ? [b.folder] : ['All']; delete b.folder; }
+  if (!b.folders.includes('All')) b.folders.push('All');
 });
-
 localStorage.setItem('pdfLibrary', JSON.stringify(library));
 localStorage.setItem('pdfFolders', JSON.stringify(folders));
 localStorage.setItem('pdfActiveFolder', activeFolder);
@@ -778,769 +365,658 @@ let dragStartIndex = null, dragCurrentIndex = null, isDraggingLibraryItem = fals
 
 // ─── LOAD BAR ─────────────────────────────────────────────────────────────────
 function setLoadBar(pct) {
-    const bar = document.getElementById('loadBar');
-    bar.style.width = pct + '%';
-    if (pct >= 100) setTimeout(() => { bar.style.width = '0'; }, 400);
-}
-
-// ─── FETCH WITH TIMEOUT ───────────────────────────────────────────────────────
-function fetchWithTimeout(url, timeoutMs = 8000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
-}
-
-// ─── PROXY LIST ───────────────────────────────────────────────────────────────
-// Only include sources that are actually reliable. External free CORS proxies
-// are perpetually unreliable — we do NOT include them.
-function getProxies(url) {
-    const enc = encodeURIComponent(url);
-    return [
-        `${PDF_PROXY_BASE}?url=${enc}`,  // server-side proxy (Replit / self-hosted)
-        url,                              // direct fetch (works for arxiv, gov, open CORS sites)
-    ];
-}
-
-async function fetchPdfBytes(url) {
-    const proxies = getProxies(url);
-    const racePromises = proxies.map(async proxyUrl => {
-        const res = await fetchWithTimeout(proxyUrl, 8000);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const buf = await res.arrayBuffer();
-        if (buf.byteLength < 100) throw new Error('Empty response');
-        const header = new Uint8Array(buf.slice(0, 4));
-        const isPdf = header[0] === 0x25 && header[1] === 0x50 && header[2] === 0x44 && header[3] === 0x46;
-        if (!isPdf) throw new Error('Not a PDF');
-        return buf;
-    });
-    return Promise.any(racePromises);
+  const bar = document.getElementById('loadBar');
+  bar.style.width = pct + '%';
+  if (pct >= 100) setTimeout(() => { bar.style.width = '0'; }, 400);
 }
 
 // ─── CORE PDF LOADER ──────────────────────────────────────────────────────────
 const cMapUrl = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/';
-const PDF_OPTIONS = { cMapUrl, cMapPacked: true, disableAutoFetch: false, disableStream: false };
+const PDF_OPTIONS = { cMapUrl, cMapPacked: true };
 
-// Background-cache a URL into IndexedDB after streaming load
-async function backgroundCache(url, bookId) {
-    try {
-        const enc = encodeURIComponent(url);
-        // Try proxy first, then direct
-        const sources = [`${PDF_PROXY_BASE}?url=${enc}`, url];
-        let buf = null;
-        for (const src of sources) {
-            try {
-                const r = await fetch(src);
-                if (!r.ok) continue;
-                buf = await r.arrayBuffer();
-                if (buf.byteLength > 100) break;
-            } catch (_) {}
-        }
-        if (buf && buf.byteLength > 100) {
-            await idbPut(bookId, buf);
-            cachedBookIds.add(String(bookId));
-            updateLibraryCacheBadge(bookId);
-        }
-    } catch (_) {}
+// pdf.js transfers (detaches) buffers given as `data`, so always hand it a copy.
+const copyBytes = buf => new Uint8Array(buf.slice(0));
+const isPdfBytes = buf => {
+  const h = new Uint8Array(buf.slice(0, 1024));
+  for (let i = 0; i < h.length - 4; i++) {
+    if (h[i] === 0x25 && h[i+1] === 0x50 && h[i+2] === 0x44 && h[i+3] === 0x46) return true;
+  }
+  return false;
+};
+
+async function fetchBytes(src, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(src, { signal: controller.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength < 100 || !isPdfBytes(buf)) throw new Error('Not a PDF');
+    return buf;
+  } finally { clearTimeout(timer); }
+}
+
+// Race every route at once; first one to produce a valid PDF wins.
+async function loadFromUrl(url) {
+  const tasks = [];
+  const attempts = [];
+
+  // Route 1: direct streaming (page 1 appears while the rest downloads)
+  const direct = pdfjsLib.getDocument({ ...PDF_OPTIONS, url });
+  direct.onProgress = ({ loaded, total }) => {
+    if (total > 0) setLoadBar(Math.min(25 + Math.round((loaded / total) * 65), 89));
+  };
+  tasks.push(direct);
+  attempts.push(direct.promise.then(doc => ({ doc, task: direct })));
+
+  // Routes 2..n: CORS proxies, fetched as bytes
+  getProxyUrls(url).forEach(p => {
+    attempts.push((async () => {
+      const buf = await fetchBytes(p, 25000);
+      const task = pdfjsLib.getDocument({ ...PDF_OPTIONS, data: copyBytes(buf) });
+      tasks.push(task);
+      const doc = await task.promise;
+      return { doc, task, buf };
+    })());
+  });
+
+  const win = await Promise.any(attempts);
+  tasks.forEach(t => { if (t !== win.task) { try { t.destroy(); } catch (_) {} } });
+  return win;
 }
 
 async function loadPdfFast(url, bookId) {
-    if (sessionDocCache.has(bookId)) {
-        idbTouch(bookId);
-        return sessionDocCache.get(bookId);
+  if (sessionDocCache.has(bookId)) { idbTouch(bookId); return sessionDocCache.get(bookId); }
+  setLoadBar(15);
+
+  // 1. IndexedDB cache — instant
+  if (cachedBookIds.has(String(bookId))) {
+    const cached = await idbGet(bookId);
+    if (cached && cached.data) {
+      setLoadBar(60);
+      idbTouch(bookId);
+      try {
+        const doc = await pdfjsLib.getDocument({ ...PDF_OPTIONS, data: copyBytes(cached.data) }).promise;
+        sessionDocCache.set(bookId, doc);
+        setLoadBar(100);
+        return doc;
+      } catch (_) {
+        await idbDelete(bookId);
+        cachedBookIds.delete(String(bookId));
+      }
     }
+  }
 
-    setLoadBar(15);
+  if (url && url.startsWith('local:')) {
+    setLoadBar(0);
+    throw new Error('This PDF came from a local file and is no longer cached. Please re-add it with "+ Add PDF".');
+  }
 
-    // 1. Try IndexedDB cache first — instant load
-    if (cachedBookIds.has(String(bookId))) {
-        const cached = await idbGet(bookId);
-        if (cached && cached.data) {
-            setLoadBar(60);
-            idbTouch(bookId);
-            try {
-                const doc = await pdfjsLib.getDocument({ ...PDF_OPTIONS, data: cached.data }).promise;
-                sessionDocCache.set(bookId, doc);
-                setLoadBar(100);
-                return doc;
-            } catch (_) {
-                await idbDelete(bookId);
-                cachedBookIds.delete(String(bookId));
-            }
-        }
-    }
+  // 2. Network race
+  setLoadBar(25);
+  let win;
+  try {
+    win = await loadFromUrl(url);
+  } catch (_) {
+    setLoadBar(0);
+    throw new Error('Could not load this PDF from the link (the site may block outside access). Download it and use "Upload from Computer" instead.');
+  }
 
-    // Local file — only loadable from cache
-    if (url && url.startsWith('local:')) {
-        setLoadBar(0);
-        throw new Error('This PDF was loaded from a local file and is no longer cached. Please re-upload the file using "+ Add PDF".');
-    }
+  sessionDocCache.set(bookId, win.doc);
+  setLoadBar(100);
 
-    // 2. Stream via proxy URL — pdf.js fetches progressively so page 1 appears fast
-    setLoadBar(25);
-    const enc = encodeURIComponent(url);
-    const proxyUrl = `${PDF_PROXY_BASE}?url=${enc}`;
+  // 3. Save bytes for instant reopen next time
+  (async () => {
+    try {
+      const buf = win.buf || (await win.doc.getData()).buffer.slice(0);
+      await idbPut(bookId, buf);
+      cachedBookIds.add(String(bookId));
+      updateLibraryCacheBadge(bookId);
+    } catch (_) {}
+  })();
 
-    let doc;
-    // Try proxy first, then direct URL as fallback
-    const urlsToTry = [proxyUrl, url];
-    for (const streamUrl of urlsToTry) {
-        try {
-            const loadTask = pdfjsLib.getDocument({
-                ...PDF_OPTIONS,
-                url: streamUrl,
-                disableAutoFetch: false,
-                disableStream: false,
-            });
-            loadTask.onProgress = ({ loaded, total }) => {
-                if (total > 0) {
-                    const pct = 25 + Math.round((loaded / total) * 65);
-                    setLoadBar(Math.min(pct, 89));
-                }
-            };
-            doc = await loadTask.promise;
-            break; // success
-        } catch (_) {}
-    }
-    if (!doc) {
-        setLoadBar(0);
-        throw new Error('Could not load this PDF. The proxy server may be offline — try re-publishing the Replit app, then reload this page.');
-    }
-
-    sessionDocCache.set(bookId, doc);
-    setLoadBar(100);
-
-    // 3. Cache full bytes in background so next open is instant
-    backgroundCache(url, bookId);
-
-    return doc;
+  return win.doc;
 }
 
-// ─── TARGETED CACHE BADGE UPDATE ─────────────────────────────────────────────
 function updateLibraryCacheBadge(bookId) {
-    const items = document.querySelectorAll('.library-item');
-    items.forEach(item => {
-        const idx = parseInt(item.getAttribute('data-index'));
-        if (!isNaN(idx) && library[idx] && library[idx].id === bookId) {
-            const titleEl = item.querySelector('.library-item-title');
-            if (titleEl && !titleEl.querySelector('.cache-badge')) {
-                const badge = document.createElement('span');
-                badge.className = 'cache-badge';
-                badge.textContent = 'CACHED';
-                titleEl.appendChild(badge);
-            }
-        }
-    });
+  document.querySelectorAll('.library-item').forEach(item => {
+    const idx = parseInt(item.getAttribute('data-index'));
+    if (!isNaN(idx) && library[idx] && library[idx].id === bookId) {
+      const titleEl = item.querySelector('.library-item-title');
+      if (titleEl && !titleEl.querySelector('.cache-badge')) {
+        const badge = document.createElement('span');
+        badge.className = 'cache-badge';
+        badge.textContent = 'CACHED';
+        titleEl.appendChild(badge);
+      }
+    }
+  });
 }
 
 // ─── PAGE RENDER ──────────────────────────────────────────────────────────────
 async function renderPage(pageNum) {
-    if (!pdfDoc) return;
+  if (!pdfDoc) return;
+  if (renderInProgress) { pendingRender = pageNum; return; }
+  renderInProgress = true;
+  pendingRender = null;
+  const viewer = document.getElementById('pdfViewer');
 
-    if (renderInProgress) {
-        pendingRender = pageNum;
-        return;
+  try {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cacheKey = `${currentPdfId}-${pageNum}-${scale}`;
+
+    if (!renderCache.has(cacheKey)) {
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale });
+
+      const skeleton = document.createElement('div');
+      skeleton.className = 'loading-skeleton';
+      skeleton.style.cssText = `width:${viewport.width}px;height:${viewport.height}px`;
+      viewer.innerHTML = '';
+      viewer.appendChild(skeleton);
+
+      const canvas = await drawPage(page, viewport, dpr);
+      evictRenderCache();
+      renderCache.set(cacheKey, canvas);
+      renderCacheOrder.push(cacheKey);
     }
 
-    renderInProgress = true;
-    pendingRender = null;
+    const canvas = renderCache.get(cacheKey);
+    viewer.innerHTML = '';
+    const container = document.createElement('div');
+    container.className = 'pdf-canvas-container';
+    container.appendChild(canvas);
+    viewer.appendChild(container);
 
-    const viewer = document.getElementById('pdfViewer');
-
-    try {
-        const cacheKey = `${currentPdfId}-${pageNum}-${scale}`;
-
-        if (!renderCache.has(cacheKey)) {
-            const page = await pdfDoc.getPage(pageNum);
-            const viewport = page.getViewport({ scale });
-
-            const skeleton = document.createElement('div');
-            skeleton.className = 'loading-skeleton';
-            skeleton.style.cssText = `width:${viewport.width}px;height:${viewport.height}px`;
-            viewer.innerHTML = '';
-            viewer.appendChild(skeleton);
-
-            const canvas = document.createElement('canvas');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            const ctx = canvas.getContext('2d');
-            await page.render({ canvasContext: ctx, viewport }).promise;
-
-            evictRenderCache();
-            renderCache.set(cacheKey, canvas);
-            renderCacheOrder.push(cacheKey);
-        }
-
-        const canvas = renderCache.get(cacheKey);
-        viewer.innerHTML = '';
-        const container = document.createElement('div');
-        container.className = 'pdf-canvas-container';
-        container.appendChild(canvas);
-        viewer.appendChild(container);
-
-        currentPage = pageNum;
-        document.getElementById('pageInput').value = pageNum;
-        updateProgress();
-        schedulePreload(pageNum);
-
-    } catch (e) {
-        console.error('renderPage error:', e);
-        viewer.innerHTML =
-            `<div class="empty-state"><div class="empty-state-icon">!</div><h3>Render Error</h3><p>${e.message}</p></div>`;
-    } finally {
-        renderInProgress = false;
-        if (pendingRender !== null) {
-            const next = pendingRender;
-            pendingRender = null;
-            await renderPage(next);
-        }
+    currentPage = pageNum;
+    document.getElementById('pageInput').value = pageNum;
+    updateProgress();
+    schedulePreload(pageNum);
+  } catch (e) {
+    console.error('renderPage error:', e);
+    viewer.innerHTML = `<div class="empty-state"><div class="empty-state-icon">!</div><h3>Render Error</h3><p>${escH(e.message)}</p></div>`;
+  } finally {
+    renderInProgress = false;
+    if (pendingRender !== null) {
+      const next = pendingRender;
+      pendingRender = null;
+      await renderPage(next);
     }
+  }
+}
+
+async function drawPage(page, viewport, dpr) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(viewport.width * dpr);
+  canvas.height = Math.floor(viewport.height * dpr);
+  canvas.style.width = viewport.width + 'px';
+  canvas.style.height = viewport.height + 'px';
+  const ctx = canvas.getContext('2d');
+  await page.render({ canvasContext: ctx, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+  return canvas;
 }
 
 function evictRenderCache() {
-    while (renderCache.size >= RENDER_CACHE_MAX) {
-        const oldest = renderCacheOrder.shift();
-        renderCache.delete(oldest);
-    }
+  while (renderCache.size >= RENDER_CACHE_MAX) {
+    const oldest = renderCacheOrder.shift();
+    renderCache.delete(oldest);
+  }
 }
 
-// ─── PARALLEL PRELOAD ────────────────────────────────────────────────────────
-function schedulePreload(currentPageNum) {
-    if (preloadTimeout) clearTimeout(preloadTimeout);
-    preloadTimeout = setTimeout(() => {
-        const toPreload = [currentPageNum + 1, currentPageNum + 2, currentPageNum + 3, currentPageNum - 1]
-            .filter(p => p >= 1 && p <= totalPages);
-
-        const run = async () => {
-            await Promise.allSettled(toPreload.map(async p => {
-                const key = `${currentPdfId}-${p}-${scale}`;
-                if (renderCache.has(key) || !pdfDoc) return;
-                const page = await pdfDoc.getPage(p);
-                const viewport = page.getViewport({ scale });
-                const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                if (!renderCache.has(key)) {
-                    evictRenderCache();
-                    renderCache.set(key, canvas);
-                    renderCacheOrder.push(key);
-                }
-            }));
-        };
-
-        if (typeof requestIdleCallback !== 'undefined') {
-            requestIdleCallback(run, { timeout: 2000 });
-        } else {
-            run();
-        }
-    }, 150);
+function schedulePreload(n) {
+  if (preloadTimeout) clearTimeout(preloadTimeout);
+  preloadTimeout = setTimeout(() => {
+    const doc = pdfDoc, id = currentPdfId, sc = scale;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const list = [n + 1, n + 2, n - 1].filter(p => p >= 1 && p <= totalPages);
+    const run = async () => {
+      for (const p of list) {
+        const key = `${id}-${p}-${sc}`;
+        if (renderCache.has(key) || doc !== pdfDoc || sc !== scale) continue;
+        try {
+          const page = await doc.getPage(p);
+          const canvas = await drawPage(page, page.getViewport({ scale: sc }), dpr);
+          if (!renderCache.has(key) && doc === pdfDoc) {
+            evictRenderCache();
+            renderCache.set(key, canvas);
+            renderCacheOrder.push(key);
+          }
+        } catch (_) {}
+      }
+    };
+    if (typeof requestIdleCallback !== 'undefined') requestIdleCallback(run, { timeout: 2000 });
+    else run();
+  }, 150);
 }
 
 // ─── LIBRARY LOADING ──────────────────────────────────────────────────────────
 async function loadPdfFromLibrary(index) {
-    const item = library[index];
-    currentPdfId = item.id;
+  const item = library[index];
+  if (!item) return;
+  currentPdfId = item.id;
+  const viewer = document.getElementById('pdfViewer');
+  viewer.innerHTML = `<div class="loading-skeleton" style="width:595px;height:842px;max-width:100%"></div>`;
+  renderLibrary();
 
-    const viewer = document.getElementById('pdfViewer');
-    viewer.innerHTML = `<div class="loading-skeleton" style="width:595px;height:842px;"></div>`;
-
-    try {
-        pdfDoc = await loadPdfFast(item.url, item.id);
-
-        totalPages = pdfDoc.numPages;
-        currentPage = item.currentPage || 1;
-        scale = item.scale || 1.5;
-
-        document.getElementById('totalPages').textContent = totalPages;
-        document.getElementById('pageInput').max = totalPages;
-        updateZoomDisplay();
-
-        await renderPage(currentPage);
-        loadTableOfContents().catch(() => {});
-        renderLibrary();
-
-    } catch (error) {
-        viewer.innerHTML = `<div class="empty-state"><div class="empty-state-icon">!</div><h3>Failed to Load PDF</h3><p>${error.message}</p></div>`;
-        setLoadBar(0);
-        console.error(error);
-    }
+  try {
+    pdfDoc = await loadPdfFast(item.url, item.id);
+    totalPages = pdfDoc.numPages;
+    currentPage = item.currentPage || 1;
+    scale = item.scale || 1.5;
+    document.getElementById('totalPages').textContent = totalPages;
+    document.getElementById('pageInput').max = totalPages;
+    updateZoomDisplay();
+    await renderPage(currentPage);
+    loadTableOfContents().catch(() => {});
+    renderLibrary();
+  } catch (error) {
+    viewer.innerHTML = `<div class="empty-state"><div class="empty-state-icon">!</div><h3>Failed to Load PDF</h3><p>${escH(error.message)}</p></div>`;
+    setLoadBar(0);
+    console.error(error);
+  }
 }
 
 // ─── ADD PDF ──────────────────────────────────────────────────────────────────
 function onFileSelected() {
-    const file = document.getElementById('pdfFile').files[0];
-    if (file) {
-        const nameInput = document.getElementById('pdfName');
-        if (!nameInput.value.trim()) {
-            nameInput.value = file.name.replace(/\.pdf$/i, '');
-        }
-        document.getElementById('pdfUrl').value = '';
-    }
+  const file = document.getElementById('pdfFile').files[0];
+  if (file) {
+    const nameInput = document.getElementById('pdfName');
+    if (!nameInput.value.trim()) nameInput.value = file.name.replace(/\.pdf$/i, '');
+    document.getElementById('pdfUrl').value = '';
+  }
 }
 
 async function addPdf() {
-    const name = document.getElementById('pdfName').value.trim();
-    const url = document.getElementById('pdfUrl').value.trim();
-    const fileInput = document.getElementById('pdfFile');
-    const file = fileInput.files[0];
+  let name = document.getElementById('pdfName').value.trim();
+  const url = document.getElementById('pdfUrl').value.trim();
+  const file = document.getElementById('pdfFile').files[0];
 
-    if (!name) { alert('Please enter a document name'); return; }
-    if (!url && !file) { alert('Please enter a URL or select a file'); return; }
+  if (!url && !file) { alert('Please choose a file or enter a URL'); return; }
+  if (!name) name = file ? file.name.replace(/\.pdf$/i, '') : (url.split('/').pop().split('?')[0].replace(/\.pdf$/i, '') || 'Untitled PDF');
 
-    const addButton = event.target;
-    addButton.textContent = 'Loading...';
-    addButton.disabled = true;
+  const addButton = document.getElementById('addBtn');
+  addButton.textContent = 'Loading...';
+  addButton.disabled = true;
 
-    try {
-        const tempId = Date.now();
-        let pdf;
+  try {
+    const tempId = Date.now();
+    let pdf;
 
-        if (file) {
-            // Local file — no CORS, no network, always works
-            const arrayBuffer = await file.arrayBuffer();
-            const header = new Uint8Array(arrayBuffer.slice(0, 4));
-            if (!(header[0] === 0x25 && header[1] === 0x50 && header[2] === 0x44 && header[3] === 0x46)) {
-                throw new Error('Selected file is not a valid PDF.');
-            }
-            pdf = await pdfjsLib.getDocument({ ...PDF_OPTIONS, data: arrayBuffer }).promise;
-            sessionDocCache.set(tempId, pdf);
-            await idbPut(tempId, arrayBuffer);
-            cachedBookIds.add(String(tempId));
-        } else {
-            pdf = await loadPdfFast(url, tempId);
-        }
-
-        const pdfItem = {
-            id: tempId,
-            name,
-            url: file ? `local:${file.name}` : url,
-            currentPage: 1,
-            totalPages: pdf.numPages,
-            scale: 1.5,
-            folders: [activeFolder || 'All'],
-            addedDate: new Date().toISOString()
-        };
-        if (!pdfItem.folders.includes('All')) pdfItem.folders.push('All');
-
-        library.push(pdfItem);
-        localStorage.setItem('pdfLibrary', JSON.stringify(library));
-        renderLibrary();
-        closeAddModal();
-        await loadPdfFromLibrary(library.length - 1);
-    } catch (error) {
-        alert('Failed to load PDF: ' + error.message);
-        console.error(error);
-    } finally {
-        addButton.textContent = 'Add to Library';
-        addButton.disabled = false;
+    if (file) {
+      const arrayBuffer = await file.arrayBuffer();
+      if (!isPdfBytes(arrayBuffer)) throw new Error('Selected file is not a valid PDF.');
+      pdf = await pdfjsLib.getDocument({ ...PDF_OPTIONS, data: copyBytes(arrayBuffer) }).promise;
+      sessionDocCache.set(tempId, pdf);
+      await idbPut(tempId, arrayBuffer);
+      cachedBookIds.add(String(tempId));
+    } else {
+      pdf = await loadPdfFast(url, tempId);
     }
+
+    const pdfItem = {
+      id: tempId, name,
+      url: file ? `local:${file.name}` : url,
+      currentPage: 1, totalPages: pdf.numPages, scale: 1.5,
+      folders: [activeFolder || 'All'],
+      addedDate: new Date().toISOString()
+    };
+    if (!pdfItem.folders.includes('All')) pdfItem.folders.push('All');
+
+    library.push(pdfItem);
+    localStorage.setItem('pdfLibrary', JSON.stringify(library));
+    renderLibrary();
+    closeAddModal();
+    await loadPdfFromLibrary(library.length - 1);
+  } catch (error) {
+    alert('Failed to load PDF: ' + error.message);
+    console.error(error);
+  } finally {
+    addButton.textContent = 'Add to Library';
+    addButton.disabled = false;
+  }
 }
 
 // ─── NAVIGATION ───────────────────────────────────────────────────────────────
-async function nextPage() {
-    if (currentPage < totalPages) await renderPage(currentPage + 1);
-}
-
-async function prevPage() {
-    if (currentPage > 1) await renderPage(currentPage - 1);
-}
-
+async function nextPage() { if (currentPage < totalPages) await renderPage(currentPage + 1); }
+async function prevPage() { if (currentPage > 1) await renderPage(currentPage - 1); }
 async function goToPage() {
-    const pageNum = parseInt(document.getElementById('pageInput').value);
-    if (pageNum >= 1 && pageNum <= totalPages) await renderPage(pageNum);
+  const n = parseInt(document.getElementById('pageInput').value);
+  if (n >= 1 && n <= totalPages) await renderPage(n);
 }
 
 // ─── ZOOM ─────────────────────────────────────────────────────────────────────
 function clearRenderCacheForCurrentBook() {
-    for (const key of [...renderCache.keys()]) {
-        if (key.startsWith(`${currentPdfId}-`)) {
-            renderCache.delete(key);
-            const i = renderCacheOrder.indexOf(key);
-            if (i !== -1) renderCacheOrder.splice(i, 1);
-        }
+  for (const key of [...renderCache.keys()]) {
+    if (key.startsWith(`${currentPdfId}-`)) {
+      renderCache.delete(key);
+      const i = renderCacheOrder.indexOf(key);
+      if (i !== -1) renderCacheOrder.splice(i, 1);
     }
+  }
 }
-
 async function zoomIn() {
-    scale += 0.25;
-    updateZoomDisplay();
-    clearRenderCacheForCurrentBook();
-    if (pdfDoc) { await renderPage(currentPage); updateProgress(); }
+  scale += 0.25; updateZoomDisplay(); clearRenderCacheForCurrentBook();
+  if (pdfDoc) { await renderPage(currentPage); updateProgress(); }
 }
-
 async function zoomOut() {
-    if (scale > 0.5) {
-        scale -= 0.25;
-        updateZoomDisplay();
-        clearRenderCacheForCurrentBook();
-        if (pdfDoc) { await renderPage(currentPage); updateProgress(); }
-    }
+  if (scale > 0.5) {
+    scale -= 0.25; updateZoomDisplay(); clearRenderCacheForCurrentBook();
+    if (pdfDoc) { await renderPage(currentPage); updateProgress(); }
+  }
 }
-
 function updateZoomDisplay() {
-    document.getElementById('zoomLevel').textContent = Math.round((scale / 1.5) * 100) + '%';
+  document.getElementById('zoomLevel').textContent = Math.round((scale / 1.5) * 100) + '%';
 }
 
 // ─── PROGRESS ─────────────────────────────────────────────────────────────────
 function updateProgress() {
-    if (!currentPdfId) return;
-    const index = library.findIndex(i => i.id === currentPdfId);
-    if (index === -1) return;
-
-    library[index].currentPage = currentPage;
-    library[index].scale = scale;
-    localStorage.setItem('pdfLibrary', JSON.stringify(library));
-
-    const itemEl = document.querySelector(`.library-item[data-index="${index}"]`);
-    if (itemEl) {
-        const progressText = itemEl.querySelector('.library-item-progress');
-        const progressFill = itemEl.querySelector('.progress-fill');
-        if (progressText) progressText.textContent = `Page ${currentPage} of ${totalPages}`;
-        if (progressFill) progressFill.style.width = `${(currentPage / totalPages * 100) || 0}%`;
-    }
+  if (!currentPdfId) return;
+  const index = library.findIndex(i => i.id === currentPdfId);
+  if (index === -1) return;
+  library[index].currentPage = currentPage;
+  library[index].scale = scale;
+  localStorage.setItem('pdfLibrary', JSON.stringify(library));
+  const itemEl = document.querySelector(`.library-item[data-index="${index}"]`);
+  if (itemEl) {
+    const t = itemEl.querySelector('.library-item-progress');
+    const f = itemEl.querySelector('.progress-fill');
+    if (t) t.textContent = `Page ${currentPage} of ${totalPages}`;
+    if (f) f.style.width = `${(currentPage / totalPages * 100) || 0}%`;
+  }
 }
 
 // ─── TABLE OF CONTENTS ────────────────────────────────────────────────────────
+let tocDests = [];
 async function loadTableOfContents() {
-    const outline = await pdfDoc.getOutline();
-    const tocList = document.getElementById('tocList');
-    if (!outline || !outline.length) {
-        tocList.innerHTML = '<div class="empty-state"><p>No table of contents available</p></div>';
-        return;
-    }
-    function renderOutline(items, level = 0) {
-        return items.map(item => `
-            <div class="toc-item" style="padding-left:${level * 20 + 10}px" onclick="goToTocPage('${item.dest}')">
-                ${item.title}
-            </div>
-            ${item.items ? renderOutline(item.items, level + 1) : ''}
-        `).join('');
-    }
-    tocList.innerHTML = renderOutline(outline);
+  const outline = await pdfDoc.getOutline();
+  const tocList = document.getElementById('tocList');
+  tocDests = [];
+  if (!outline || !outline.length) {
+    tocList.innerHTML = '<div class="empty-state"><p>No table of contents available</p></div>';
+    return;
+  }
+  function renderOutline(items, level = 0) {
+    return items.map(item => {
+      const i = tocDests.push(item.dest) - 1;
+      return `<div class="toc-item" style="padding-left:${level * 20 + 10}px" onclick="goToTocPage(${i})">${escH(item.title)}</div>` +
+             (item.items ? renderOutline(item.items, level + 1) : '');
+    }).join('');
+  }
+  tocList.innerHTML = renderOutline(outline);
 }
 
-async function goToTocPage(dest) {
-    if (!dest) return;
-    try {
-        const destArray = await pdfDoc.getDestination(dest);
-        if (destArray) {
-            const pageIndex = await pdfDoc.getPageIndex(destArray[0]);
-            await renderPage(pageIndex + 1);
-        }
-    } catch (e) { console.error(e); }
+async function goToTocPage(i) {
+  const dest = tocDests[i];
+  if (!dest) return;
+  try {
+    const destArray = typeof dest === 'string' ? await pdfDoc.getDestination(dest) : dest;
+    if (destArray) {
+      const ref = destArray[0];
+      const pageIndex = typeof ref === 'object' ? await pdfDoc.getPageIndex(ref) : ref;
+      await renderPage(pageIndex + 1);
+    }
+  } catch (e) { console.error(e); }
 }
 
 // ─── FOLDERS ──────────────────────────────────────────────────────────────────
 function saveFolders() {
-    localStorage.setItem('pdfFolders', JSON.stringify(folders));
-    localStorage.setItem('pdfActiveFolder', activeFolder);
+  localStorage.setItem('pdfFolders', JSON.stringify(folders));
+  localStorage.setItem('pdfActiveFolder', activeFolder);
 }
 
 function renderFolderSelect() {
-    const select = document.getElementById('folderSelect');
-    const palette = document.getElementById('folderPalette');
-    if (!folders.find(f => f.name === 'All')) {
-        folders.unshift({ id: 'fld_All', name: 'All', color: '#e9ecef', icon: '' });
-    }
-    if (select) {
-        select.innerHTML = folders.map(f =>
-            `<option value="${f.name}" ${f.name === activeFolder ? 'selected' : ''}>${f.name}</option>`
-        ).join('');
-    }
-    if (palette) {
-        palette.innerHTML = folders.map(f =>
-            `<div class="folder-pill" data-folder="${f.name}" onclick="changeFolderByPill('${f.name}')">${f.name}</div>`
-        ).join('');
-    }
+  const select = document.getElementById('folderSelect');
+  const palette = document.getElementById('folderPalette');
+  if (!folders.find(f => f.name === 'All')) folders.unshift({ id: 'fld_All', name: 'All', color: '#e9ecef', icon: '' });
+  if (select) {
+    select.innerHTML = folders.map(f => `<option value="${escH(f.name)}" ${f.name === activeFolder ? 'selected' : ''}>${escH(f.name)}</option>`).join('');
+  }
+  if (palette) {
+    palette.innerHTML = folders.map((f, i) => `<div class="folder-pill" onclick="changeFolderByPill(${i})">${escH(f.name)}</div>`).join('');
+  }
 }
 
-function changeFolderByPill(folderName) {
-    activeFolder = folderName;
-    document.getElementById('folderSelect').value = folderName;
-    saveFolders();
-    renderLibrary();
+function changeFolderByPill(i) {
+  activeFolder = folders[i].name;
+  document.getElementById('folderSelect').value = activeFolder;
+  saveFolders(); renderLibrary();
 }
-
 function changeFolder() {
-    activeFolder = document.getElementById('folderSelect').value;
-    saveFolders();
-    renderLibrary();
+  activeFolder = document.getElementById('folderSelect').value;
+  saveFolders(); renderLibrary();
 }
-
 function addFolder() {
-    const name = prompt('New folder name:');
-    if (!name || !name.trim() || folders.find(f => f.name === name.trim())) return;
-    folders.push({ id: 'fld_' + Date.now(), name: name.trim(), color: '#e9ecef', icon: '' });
-    activeFolder = name.trim();
-    saveFolders();
-    renderFolderSelect();
-    renderLibrary();
+  const name = prompt('New folder name:');
+  if (!name || !name.trim() || folders.find(f => f.name === name.trim())) return;
+  folders.push({ id: 'fld_' + Date.now(), name: name.trim(), color: '#e9ecef', icon: '' });
+  activeFolder = name.trim();
+  saveFolders(); renderFolderSelect(); renderLibrary();
 }
-
 function renameFolder() {
-    if (activeFolder === 'All') { alert('You cannot rename the "All" folder.'); return; }
-    const folder = folders.find(f => f.name === activeFolder);
-    if (!folder) return;
-    const newName = prompt('Rename folder:', folder.name);
-    if (!newName || !newName.trim()) return;
-    const trimmed = newName.trim();
-    folder.name = trimmed;
-    library.forEach(b => {
-        const idx = b.folders.indexOf(activeFolder);
-        if (idx !== -1) b.folders[idx] = trimmed;
-    });
-    activeFolder = trimmed;
-    localStorage.setItem('pdfLibrary', JSON.stringify(library));
-    saveFolders();
-    renderFolderSelect();
-    renderLibrary();
+  if (activeFolder === 'All') { alert('You cannot rename the "All" folder.'); return; }
+  const folder = folders.find(f => f.name === activeFolder);
+  if (!folder) return;
+  const newName = prompt('Rename folder:', folder.name);
+  if (!newName || !newName.trim()) return;
+  const trimmed = newName.trim();
+  library.forEach(b => {
+    const idx = b.folders.indexOf(activeFolder);
+    if (idx !== -1) b.folders[idx] = trimmed;
+  });
+  folder.name = trimmed;
+  activeFolder = trimmed;
+  localStorage.setItem('pdfLibrary', JSON.stringify(library));
+  saveFolders(); renderFolderSelect(); renderLibrary();
 }
-
 function deleteFolder() {
-    if (activeFolder === 'All') { alert('You cannot delete the "All" folder.'); return; }
-    if (!confirm(`Delete folder "${activeFolder}"? Books will remain in All.`)) return;
-    folders = folders.filter(f => f.name !== activeFolder);
-    library.forEach(b => {
-        b.folders = b.folders.filter(fn => fn !== activeFolder);
-        if (!b.folders.length) b.folders = ['All'];
-    });
-    activeFolder = 'All';
-    localStorage.setItem('pdfLibrary', JSON.stringify(library));
-    saveFolders();
-    renderFolderSelect();
-    renderLibrary();
+  if (activeFolder === 'All') { alert('You cannot delete the "All" folder.'); return; }
+  if (!confirm(`Delete folder "${activeFolder}"? Books will remain in All.`)) return;
+  const gone = activeFolder;
+  folders = folders.filter(f => f.name !== gone);
+  library.forEach(b => {
+    b.folders = b.folders.filter(fn => fn !== gone);
+    if (!b.folders.length) b.folders = ['All'];
+  });
+  activeFolder = 'All';
+  localStorage.setItem('pdfLibrary', JSON.stringify(library));
+  saveFolders(); renderFolderSelect(); renderLibrary();
 }
 
 // ─── LIBRARY RENDER & DRAG ───────────────────────────────────────────────────
 function toggleBookMenu(event, index) {
-    event.stopPropagation();
-    closeAllBookMenus();
-    const item = document.querySelector(`.library-item[data-index="${index}"]`);
-    if (item) item.querySelector('.book-menu-dropdown')?.classList.toggle('open');
+  event.stopPropagation();
+  const item = document.querySelector(`.library-item[data-index="${index}"]`);
+  const dd = item && item.querySelector('.book-menu-dropdown');
+  const wasOpen = dd && dd.classList.contains('open');
+  closeAllBookMenus();
+  if (dd && !wasOpen) dd.classList.add('open');
 }
-
 function closeAllBookMenus() {
-    document.querySelectorAll('.book-menu-dropdown.open').forEach(m => m.classList.remove('open'));
+  document.querySelectorAll('.book-menu-dropdown.open').forEach(m => m.classList.remove('open'));
 }
 
 function renderLibrary() {
-    const list = document.getElementById('libraryList');
-    const visibleItems = activeFolder === 'All'
-        ? library
-        : library.filter(item => Array.isArray(item.folders) && item.folders.includes(activeFolder));
+  const list = document.getElementById('libraryList');
+  const visible = activeFolder === 'All' ? library : library.filter(i => Array.isArray(i.folders) && i.folders.includes(activeFolder));
 
-    if (!visibleItems.length) {
-        list.innerHTML = '<div class="empty-state"><div class="empty-state-icon"></div><p>No books in this folder</p></div>';
-        renderFolderSelect();
-        return;
-    }
-
-    list.innerHTML = visibleItems.map(item => {
-        const realIndex = library.findIndex(b => b.id === item.id);
-        const isCached = cachedBookIds.has(String(item.id));
-        const canRemove = activeFolder !== 'All' && Array.isArray(item.folders) && item.folders.includes(activeFolder);
-        return `
-            <div class="library-item ${currentPdfId === item.id ? 'active' : ''}" data-index="${realIndex}">
-                <div class="library-item-main" onclick="loadPdfFromLibrary(${realIndex})">
-                    <div class="library-item-title">
-                        ${item.name}
-                        ${isCached ? '<span class="cache-badge">CACHED</span>' : ''}
-                    </div>
-                    <div class="library-item-progress">Page ${item.currentPage || 1} of ${item.totalPages || 1}</div>
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width:${(item.currentPage / item.totalPages * 100 || 0)}%"></div>
-                    </div>
-                </div>
-                <div class="library-item-right">
-                    <button class="book-menu-btn" onclick="toggleBookMenu(event, ${realIndex})">...</button>
-                    <button class="delete-btn" onclick="event.stopPropagation(); deletePdf(${realIndex})">Delete</button>
-                    <div class="book-menu-dropdown">
-                        <div class="book-menu-item" onclick="addBookToFolder(${realIndex})">Add to folder</div>
-                        <div class="book-menu-item ${canRemove ? '' : 'disabled'}"
-                             onclick="${canRemove ? `removeBookFromCurrentFolder(${realIndex})` : 'event.stopPropagation();'}">
-                            Remove from this folder
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    }).join('');
-
+  if (!visible.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-state-icon"></div><p>No books in this folder</p></div>';
     renderFolderSelect();
-    attachLibraryDragHandlers();
+    return;
+  }
+
+  list.innerHTML = visible.map(item => {
+    const realIndex = library.findIndex(b => b.id === item.id);
+    const isCached = cachedBookIds.has(String(item.id));
+    const canRemove = activeFolder !== 'All' && Array.isArray(item.folders) && item.folders.includes(activeFolder);
+    return `
+      <div class="library-item ${currentPdfId === item.id ? 'active' : ''}" data-index="${realIndex}">
+        <div class="library-item-main" onclick="loadPdfFromLibrary(${realIndex})">
+          <div class="library-item-title">${escH(item.name)}${isCached ? '<span class="cache-badge">CACHED</span>' : ''}</div>
+          <div class="library-item-progress">Page ${item.currentPage || 1} of ${item.totalPages || 1}</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${(item.currentPage / item.totalPages * 100 || 0)}%"></div></div>
+        </div>
+        <div class="library-item-right">
+          <button class="book-menu-btn" onclick="toggleBookMenu(event, ${realIndex})">...</button>
+          <button class="delete-btn" onclick="event.stopPropagation(); deletePdf(${realIndex})">Delete</button>
+          <div class="book-menu-dropdown">
+            <div class="book-menu-item" onclick="addBookToFolder(${realIndex})">Add to folder</div>
+            <div class="book-menu-item ${canRemove ? '' : 'disabled'}" onclick="${canRemove ? `removeBookFromCurrentFolder(${realIndex})` : 'event.stopPropagation();'}">Remove from this folder</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  renderFolderSelect();
+  attachLibraryDragHandlers();
 }
 
 function attachLibraryDragHandlers() {
-    document.querySelectorAll('.library-item').forEach(item => {
-        item.onmousedown = function(e) {
-            if (e.button !== 0 ||
-                e.target.classList.contains('book-menu-btn') ||
-                e.target.classList.contains('delete-btn') ||
-                e.target.closest('.book-menu-dropdown')) return;
+  document.querySelectorAll('.library-item').forEach(item => {
+    item.onmousedown = function (e) {
+      if (e.button !== 0 || e.target.classList.contains('book-menu-btn') || e.target.classList.contains('delete-btn') || e.target.closest('.book-menu-dropdown')) return;
+      isDraggingLibraryItem = true;
+      dragStartIndex = parseInt(this.getAttribute('data-index'));
+      dragCurrentIndex = dragStartIndex;
+      this.classList.add('dragging');
+      const currentItem = this;
 
-            isDraggingLibraryItem = true;
-            dragStartIndex = parseInt(this.getAttribute('data-index'));
-            dragCurrentIndex = dragStartIndex;
-            this.classList.add('dragging');
-            const currentItem = this;
-
-            function onMouseMove(ev) {
-                if (!isDraggingLibraryItem) return;
-                const el = document.elementFromPoint(ev.clientX, ev.clientY);
-                if (!el) return;
-                const targetItem = el.closest('.library-item');
-                document.querySelectorAll('.library-item.drag-over').forEach(i => i.classList.remove('drag-over'));
-                if (targetItem && targetItem !== currentItem) {
-                    targetItem.classList.add('drag-over');
-                    dragCurrentIndex = parseInt(targetItem.getAttribute('data-index'));
-                } else {
-                    dragCurrentIndex = dragStartIndex;
-                }
-            }
-
-            function onMouseUp() {
-                document.removeEventListener('mousemove', onMouseMove);
-                document.removeEventListener('mouseup', onMouseUp);
-                if (!isDraggingLibraryItem) return;
-                isDraggingLibraryItem = false;
-                currentItem.classList.remove('dragging');
-                document.querySelectorAll('.library-item.drag-over').forEach(i => i.classList.remove('drag-over'));
-                if (dragCurrentIndex !== null && dragStartIndex !== null && dragCurrentIndex !== dragStartIndex) {
-                    const temp = library[dragStartIndex];
-                    library[dragStartIndex] = library[dragCurrentIndex];
-                    library[dragCurrentIndex] = temp;
-                    localStorage.setItem('pdfLibrary', JSON.stringify(library));
-                    renderLibrary();
-                }
-                dragStartIndex = null;
-                dragCurrentIndex = null;
-            }
-
-            document.addEventListener('mousemove', onMouseMove);
-            document.addEventListener('mouseup', onMouseUp);
-        };
-    });
+      function onMouseMove(ev) {
+        if (!isDraggingLibraryItem) return;
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        if (!el) return;
+        const target = el.closest('.library-item');
+        document.querySelectorAll('.library-item.drag-over').forEach(i => i.classList.remove('drag-over'));
+        if (target && target !== currentItem) {
+          target.classList.add('drag-over');
+          dragCurrentIndex = parseInt(target.getAttribute('data-index'));
+        } else dragCurrentIndex = dragStartIndex;
+      }
+      function onMouseUp() {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        if (!isDraggingLibraryItem) return;
+        isDraggingLibraryItem = false;
+        currentItem.classList.remove('dragging');
+        document.querySelectorAll('.library-item.drag-over').forEach(i => i.classList.remove('drag-over'));
+        if (dragCurrentIndex !== null && dragStartIndex !== null && dragCurrentIndex !== dragStartIndex) {
+          const t = library[dragStartIndex];
+          library[dragStartIndex] = library[dragCurrentIndex];
+          library[dragCurrentIndex] = t;
+          localStorage.setItem('pdfLibrary', JSON.stringify(library));
+          renderLibrary();
+        }
+        dragStartIndex = null; dragCurrentIndex = null;
+      }
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    };
+  });
 }
 
 function deletePdf(index) {
-    if (confirm('Are you sure you want to delete this PDF from your library?')) {
-        const id = library[index]?.id;
-        if (id) {
-            sessionDocCache.delete(id);
-            idbDelete(id);
-            cachedBookIds.delete(String(id));
-            for (const key of [...renderCache.keys()]) {
-                if (key.startsWith(`${id}-`)) {
-                    renderCache.delete(key);
-                    const i = renderCacheOrder.indexOf(key);
-                    if (i !== -1) renderCacheOrder.splice(i, 1);
-                }
-            }
-        }
-        library.splice(index, 1);
-        localStorage.setItem('pdfLibrary', JSON.stringify(library));
-        renderLibrary();
-        if (!library.length) {
-            document.getElementById('pdfViewer').innerHTML = `
-                <div class="empty-state"><div class="empty-state-icon"></div><h3>No PDF Loaded</h3><p>Click "Add PDF" to load a document from URL</p></div>
-            `;
-        }
+  if (!confirm('Are you sure you want to delete this PDF from your library?')) return;
+  const id = library[index]?.id;
+  if (id) {
+    sessionDocCache.delete(id);
+    idbDelete(id);
+    cachedBookIds.delete(String(id));
+    for (const key of [...renderCache.keys()]) {
+      if (key.startsWith(`${id}-`)) {
+        renderCache.delete(key);
+        const i = renderCacheOrder.indexOf(key);
+        if (i !== -1) renderCacheOrder.splice(i, 1);
+      }
     }
+    if (id === currentPdfId) { currentPdfId = null; pdfDoc = null; }
+  }
+  library.splice(index, 1);
+  localStorage.setItem('pdfLibrary', JSON.stringify(library));
+  renderLibrary();
+  if (!currentPdfId) {
+    document.getElementById('pdfViewer').innerHTML = `<div class="empty-state"><div class="empty-state-icon"></div><h3>No PDF Loaded</h3><p>Click "Add PDF" to open a file from your computer or a link</p></div>`;
+    document.getElementById('totalPages').textContent = '0';
+  }
 }
 
 function addBookToFolder(index) {
-    const book = library[index];
-    if (!book) return;
-    const input = prompt(`Add "${book.name}" to which folder?\n\nExisting folders:\n- ` + folders.map(f => f.name).join('\n- '));
-    if (!input || !input.trim()) { closeAllBookMenus(); return; }
-    const trimmed = input.trim();
-    let folder = folders.find(f => f.name === trimmed);
-    if (!folder) {
-        folder = { id: 'fld_' + Date.now(), name: trimmed, color: '#e9ecef', icon: '' };
-        folders.push(folder);
-        saveFolders();
-        renderFolderSelect();
-    }
-    if (!Array.isArray(book.folders)) book.folders = ['All'];
-    if (!book.folders.includes(trimmed)) book.folders.push(trimmed);
-    if (!book.folders.includes('All')) book.folders.push('All');
-    localStorage.setItem('pdfLibrary', JSON.stringify(library));
-    renderLibrary();
-    closeAllBookMenus();
-    alert(`"${book.name}" added to folder "${trimmed}".`);
+  const book = library[index];
+  if (!book) return;
+  const input = prompt(`Add "${book.name}" to which folder?\n\nExisting folders:\n- ` + folders.map(f => f.name).join('\n- '));
+  if (!input || !input.trim()) { closeAllBookMenus(); return; }
+  const trimmed = input.trim();
+  if (!folders.find(f => f.name === trimmed)) {
+    folders.push({ id: 'fld_' + Date.now(), name: trimmed, color: '#e9ecef', icon: '' });
+    saveFolders(); renderFolderSelect();
+  }
+  if (!Array.isArray(book.folders)) book.folders = ['All'];
+  if (!book.folders.includes(trimmed)) book.folders.push(trimmed);
+  if (!book.folders.includes('All')) book.folders.push('All');
+  localStorage.setItem('pdfLibrary', JSON.stringify(library));
+  renderLibrary(); closeAllBookMenus();
+  alert(`"${book.name}" added to folder "${trimmed}".`);
 }
 
 function removeBookFromCurrentFolder(index) {
-    if (activeFolder === 'All') { closeAllBookMenus(); return; }
-    const book = library[index];
-    if (!book || !book.folders?.includes(activeFolder)) { closeAllBookMenus(); return; }
-    book.folders = book.folders.filter(fn => fn !== activeFolder);
-    if (!book.folders.length) book.folders = ['All'];
-    localStorage.setItem('pdfLibrary', JSON.stringify(library));
-    renderLibrary();
-    closeAllBookMenus();
-    alert(`"${book.name}" removed from folder "${activeFolder}".`);
+  if (activeFolder === 'All') { closeAllBookMenus(); return; }
+  const book = library[index];
+  if (!book || !book.folders?.includes(activeFolder)) { closeAllBookMenus(); return; }
+  book.folders = book.folders.filter(fn => fn !== activeFolder);
+  if (!book.folders.length) book.folders = ['All'];
+  localStorage.setItem('pdfLibrary', JSON.stringify(library));
+  renderLibrary(); closeAllBookMenus();
+  alert(`"${book.name}" removed from folder "${activeFolder}".`);
 }
 
-document.addEventListener('click', e => {
-    if (!e.target.closest('.library-item-right')) closeAllBookMenus();
-});
+document.addEventListener('click', e => { if (!e.target.closest('.library-item-right')) closeAllBookMenus(); });
 
 // ─── MODALS ───────────────────────────────────────────────────────────────────
 function openAddModal() {
-    document.getElementById('addModal').classList.add('active');
-    document.getElementById('pdfName').value = '';
-    document.getElementById('pdfUrl').value = '';
-    document.getElementById('pdfFile').value = '';
+  document.getElementById('addModal').classList.add('active');
+  document.getElementById('pdfName').value = '';
+  document.getElementById('pdfUrl').value = '';
+  document.getElementById('pdfFile').value = '';
 }
 function closeAddModal() {
-    document.getElementById('addModal').classList.remove('active');
-    document.getElementById('pdfFile').value = '';
+  document.getElementById('addModal').classList.remove('active');
+  document.getElementById('pdfFile').value = '';
 }
 
 // ─── UI ───────────────────────────────────────────────────────────────────────
 function switchTab(tab) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
-    if (tab === 'library') {
-        document.querySelectorAll('.tab')[0].classList.add('active');
-        document.getElementById('libraryTab').style.display = 'block';
-    } else {
-        document.querySelectorAll('.tab')[1].classList.add('active');
-        document.getElementById('tocTab').style.display = 'block';
-    }
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+  if (tab === 'library') {
+    document.querySelectorAll('.tab')[0].classList.add('active');
+    document.getElementById('libraryTab').style.display = 'block';
+  } else {
+    document.querySelectorAll('.tab')[1].classList.add('active');
+    document.getElementById('tocTab').style.display = 'block';
+  }
 }
-
 function toggleSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    sidebar.style.display = sidebar.style.display === 'none' ? 'flex' : 'none';
+  const s = document.getElementById('sidebar');
+  s.style.display = s.style.display === 'none' ? 'flex' : 'none';
 }
-
 function toggleFullscreen() {
-    const container = document.querySelector('.container');
-    const btn = document.getElementById('fullscreenBtn');
-    if (!document.fullscreenElement) {
-        container.requestFullscreen().then(() => { btn.textContent = 'Exit Fullscreen'; }).catch(err => alert(err.message));
-    } else {
-        document.exitFullscreen().then(() => { btn.textContent = 'Fullscreen'; });
-    }
+  const container = document.querySelector('.container');
+  const btn = document.getElementById('fullscreenBtn');
+  if (!document.fullscreenElement) container.requestFullscreen().then(() => { btn.textContent = 'Exit Fullscreen'; }).catch(err => alert(err.message));
+  else document.exitFullscreen().then(() => { btn.textContent = 'Fullscreen'; });
 }
-
 document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) document.getElementById('fullscreenBtn').textContent = 'Fullscreen';
+  if (!document.fullscreenElement) document.getElementById('fullscreenBtn').textContent = 'Fullscreen';
 });
 
-// ─── KEYBOARD SHORTCUTS ───────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextPage();
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prevPage();
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextPage();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prevPage();
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
 // DICTIONARY PANEL
 // ══════════════════════════════════════════════════════════════════════════════
-
 let dictPanelOpen = false;
 let dictHistory = JSON.parse(localStorage.getItem('dictHistory') || '[]');
 let dictAudioUrls = {};
@@ -1549,404 +1025,260 @@ const DICT_CACHE_KEY = 'dictResultCacheV2';
 const DICT_CACHE_TTL = 1000 * 60 * 60 * 24 * 30;
 
 function normalizeDictQuery(value) {
-    return String(value || '')
-        .normalize('NFKC')
-        .replace(/[–—−]/g, '-')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase()
-        .replace(/[^\p{L}\p{M}\p{N}\s'’-]/gu, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+  return String(value || '').normalize('NFKC').replace(/[–—−]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s'’-]/gu, '').replace(/\s+/g, ' ').trim();
 }
-
 function readDictCache() {
-    try {
-        const cache = JSON.parse(localStorage.getItem(DICT_CACHE_KEY) || '{}');
-        return cache && typeof cache === 'object' ? cache : {};
-    } catch (_) {
-        return {};
-    }
+  try { const c = JSON.parse(localStorage.getItem(DICT_CACHE_KEY) || '{}'); return c && typeof c === 'object' ? c : {}; }
+  catch (_) { return {}; }
 }
-
 function writeDictCache(key, value) {
-    try {
-        const cache = readDictCache();
-        cache[key] = { savedAt: Date.now(), value };
-        const keys = Object.keys(cache);
-        if (keys.length > 100) {
-            keys.sort((a, b) => (cache[a].savedAt || 0) - (cache[b].savedAt || 0));
-            keys.slice(0, keys.length - 100).forEach(k => delete cache[k]);
-        }
-        localStorage.setItem(DICT_CACHE_KEY, JSON.stringify(cache));
-    } catch (_) {}
+  try {
+    const cache = readDictCache();
+    cache[key] = { savedAt: Date.now(), value };
+    const keys = Object.keys(cache);
+    if (keys.length > 100) {
+      keys.sort((a, b) => (cache[a].savedAt || 0) - (cache[b].savedAt || 0));
+      keys.slice(0, keys.length - 100).forEach(k => delete cache[k]);
+    }
+    localStorage.setItem(DICT_CACHE_KEY, JSON.stringify(cache));
+  } catch (_) {}
 }
-
 async function fetchDictJson(url, timeoutMs = 9000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-        const res = await fetch(url, {
-            signal: controller.signal,
-            headers: { 'Accept': 'application/json' }
-        });
-        if (!res.ok) return null;
-        return await res.json();
-    } finally {
-        clearTimeout(timer);
-    }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+    if (!res.ok) return null;
+    return await res.json();
+  } finally { clearTimeout(timer); }
 }
-
 async function fetchFreeDictionary(term) {
-    try {
-        const data = await fetchDictJson(
-            `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(term)}`
-        );
-        return Array.isArray(data) && data.length ? data : null;
-    } catch (_) {
-        return null;
-    }
+  try {
+    const data = await fetchDictJson(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(term)}`);
+    return Array.isArray(data) && data.length ? data : null;
+  } catch (_) { return null; }
 }
-
 async function fetchWikipediaSummary(term) {
-    try {
-        const title = encodeURIComponent(term.replace(/\s+/g, '_'));
-        const data = await fetchDictJson(
-            `https://en.wikipedia.org/api/rest_v1/page/summary/${title}`
-        );
-        if (!data || data.type === 'https://mediawiki.org/wiki/HyperSwitch/errors/not_found') return null;
-        if (!data.extract && !data.description) return null;
-        return data;
-    } catch (_) {
-        return null;
-    }
+  try {
+    const data = await fetchDictJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(term.replace(/\s+/g, '_'))}`);
+    if (!data || data.type === 'https://mediawiki.org/wiki/HyperSwitch/errors/not_found') return null;
+    if (!data.extract && !data.description) return null;
+    return data;
+  } catch (_) { return null; }
 }
-
 async function fetchWiktionaryEntry(term) {
-    try {
-        const title = encodeURIComponent(term.replace(/\s+/g, '_'));
-        const data = await fetchDictJson(
-            `https://en.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles=${title}`
-        );
-        const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-        const page = pages[0];
-        if (!page || page.missing !== undefined || !page.extract) return null;
-        return page;
-    } catch (_) {
-        return null;
-    }
+  try {
+    const data = await fetchDictJson(`https://en.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles=${encodeURIComponent(term.replace(/\s+/g, '_'))}`);
+    const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+    const page = pages[0];
+    if (!page || page.missing !== undefined || !page.extract) return null;
+    return page;
+  } catch (_) { return null; }
 }
-
 async function fetchWordSuggestions(term) {
-    try {
-        const data = await fetchDictJson(
-            `https://api.datamuse.com/words?sp=${encodeURIComponent(term)}&md=d,p&max=10`
-        );
-        return Array.isArray(data) ? data : [];
-    } catch (_) {
-        return [];
-    }
+  try {
+    const data = await fetchDictJson(`https://api.datamuse.com/words?sp=${encodeURIComponent(term)}&md=d,p&max=10`);
+    return Array.isArray(data) ? data : [];
+  } catch (_) { return []; }
 }
 
 async function getDictResult(term) {
-    const cache = readDictCache();
-    const cached = cache[term];
-    if (cached && Date.now() - cached.savedAt < DICT_CACHE_TTL) return cached.value;
+  const cache = readDictCache();
+  const cached = cache[term];
+  if (cached && Date.now() - cached.savedAt < DICT_CACHE_TTL) return cached.value;
 
-    // Query the exact dictionary and phrase reference in parallel so a slow
-    // fallback never delays an ordinary word lookup.
-    const [entries, wiki] = await Promise.all([
-        fetchFreeDictionary(term),
-        (term.includes(' ') || term.includes('-')) ? fetchWikipediaSummary(term) : Promise.resolve(null)
-    ]);
-    if (entries) {
-        const result = { kind: 'entries', term, entries };
-        writeDictCache(term, result);
-        return result;
-    }
+  const [entries, wiki] = await Promise.all([
+    fetchFreeDictionary(term),
+    (term.includes(' ') || term.includes('-')) ? fetchWikipediaSummary(term) : Promise.resolve(null)
+  ]);
+  if (entries) { const r = { kind: 'entries', term, entries }; writeDictCache(term, r); return r; }
+  if (wiki) { const r = { kind: 'wikipedia', term, wiki }; writeDictCache(term, r); return r; }
 
-    // Wikipedia is especially useful for medical, scientific, historical,
-    // geographic, and proper-noun terms that are absent from a word dictionary.
-    if (wiki) {
-        const result = { kind: 'wikipedia', term, wiki };
-        writeDictCache(term, result);
-        return result;
-    }
+  const wiktionary = await fetchWiktionaryEntry(term);
+  if (wiktionary) { const r = { kind: 'wiktionary', term, wiktionary }; writeDictCache(term, r); return r; }
 
-    // Wiktionary contains rare words, dialect, slang, inflections, and idioms.
-    const wiktionary = await fetchWiktionaryEntry(term);
-    if (wiktionary) {
-        const result = { kind: 'wiktionary', term, wiktionary };
-        writeDictCache(term, result);
-        return result;
-    }
+  const parts = [...new Set(term.split(/\s+/).filter(Boolean))];
+  if (parts.length > 1) {
+    const partEntries = await Promise.all(parts.map(async part => ({ word: part, entries: await fetchFreeDictionary(part) })));
+    const usable = partEntries.filter(i => i.entries);
+    if (usable.length) { const r = { kind: 'components', term, parts: usable }; writeDictCache(term, r); return r; }
+  }
 
-    // For a phrase with no exact entry, show useful definitions for each
-    // component instead of incorrectly collapsing the phrase into one word.
-    const parts = [...new Set(term.split(/\s+/).filter(Boolean))];
-    if (parts.length > 1) {
-        const partEntries = await Promise.all(parts.map(async part => ({
-            word: part,
-            entries: await fetchFreeDictionary(part)
-        })));
-        const usableParts = partEntries.filter(item => item.entries);
-        if (usableParts.length) {
-            const result = { kind: 'components', term, parts: usableParts };
-            writeDictCache(term, result);
-            return result;
-        }
-    }
-
-    const suggestions = await fetchWordSuggestions(term);
-    const result = { kind: 'suggestions', term, suggestions };
-    writeDictCache(term, result);
-    return result;
+  const suggestions = await fetchWordSuggestions(term);
+  const r = { kind: 'suggestions', term, suggestions };
+  writeDictCache(term, r);
+  return r;
 }
 
 function toggleDictPanel() {
-    dictPanelOpen = !dictPanelOpen;
-    const panel = document.getElementById('dictPanel');
-    const btn   = document.getElementById('dictToggleBtn');
-    panel.classList.toggle('open', dictPanelOpen);
-    btn.classList.toggle('dict-active', dictPanelOpen);
-    if (dictPanelOpen) {
-        setTimeout(() => document.getElementById('dictInput').focus(), 320);
-    }
+  dictPanelOpen = !dictPanelOpen;
+  document.getElementById('dictPanel').classList.toggle('open', dictPanelOpen);
+  document.getElementById('dictToggleBtn').classList.toggle('dict-active', dictPanelOpen);
+  if (dictPanelOpen) setTimeout(() => document.getElementById('dictInput').focus(), 320);
 }
 
 async function lookupWord() {
-    const raw  = document.getElementById('dictInput').value.trim();
-    if (!raw) return;
-    const word = normalizeDictQuery(raw);
-    if (!word) return;
-    const lookupSerial = ++dictLookupSerial;
+  const raw = document.getElementById('dictInput').value.trim();
+  if (!raw) return;
+  const word = normalizeDictQuery(raw);
+  if (!word) return;
+  const serial = ++dictLookupSerial;
+  const body = document.getElementById('dictBody');
+  body.innerHTML = `<div class="dict-loading"><div class="dict-spinner"></div><br>Looking up <strong>${escH(raw)}</strong>...</div>`;
 
-    const body = document.getElementById('dictBody');
-    body.innerHTML = `<div class="dict-loading"><div class="dict-spinner"></div><br>Looking up <strong>${escH(raw)}</strong>...</div>`;
-
-    try {
-        const result = await getDictResult(word);
-        if (lookupSerial !== dictLookupSerial) return;
-        if (result.kind === 'entries') renderDictResult(result.entries, word);
-        else if (result.kind === 'wikipedia') renderWikipediaResult(result.wiki, word);
-        else if (result.kind === 'wiktionary') renderWiktionaryResult(result.wiktionary, word);
-        else if (result.kind === 'components') renderComponentResult(result.parts, word);
-        else renderSuggestionResult(result.suggestions, word);
-        addToHistory(word);
-    } catch (e) {
-        if (lookupSerial !== dictLookupSerial) return;
-        body.innerHTML = `<div class="dict-error">Dictionary services are temporarily unavailable. Check your connection and try again.</div>${renderHistoryHTML()}`;
-    }
+  try {
+    const result = await getDictResult(word);
+    if (serial !== dictLookupSerial) return;
+    if (result.kind === 'entries') renderDictResult(result.entries, word);
+    else if (result.kind === 'wikipedia') renderWikipediaResult(result.wiki, word);
+    else if (result.kind === 'wiktionary') renderWiktionaryResult(result.wiktionary, word);
+    else if (result.kind === 'components') renderComponentResult(result.parts, word);
+    else renderSuggestionResult(result.suggestions, word);
+    addToHistory(word);
+  } catch (e) {
+    if (serial !== dictLookupSerial) return;
+    body.innerHTML = `<div class="dict-error">Dictionary services are temporarily unavailable. Check your connection and try again.</div>${renderHistoryHTML()}`;
+  }
 }
 
 function renderWikipediaResult(wiki, term) {
-    const body = document.getElementById('dictBody');
-    const title = wiki.title || term;
-    const extract = wiki.extract || wiki.description || '';
-    let html = renderHistoryHTML();
-    html += `<div class="dict-word-heading">${escH(title)}</div>`;
-    if (wiki.description) html += `<div class="dict-phonetic">${escH(wiki.description)}</div>`;
-    if (extract) {
-        html += `<div class="dict-section"><div class="dict-pos-badge">reference entry</div>`;
-        html += `<div class="dict-definition">${escH(extract)}</div></div>`;
-    }
-    if (wiki.content_urls?.desktop?.page) {
-        html += `<div class="dict-source">Source: <a href="${wiki.content_urls.desktop.page}" target="_blank" rel="noopener">Wikipedia</a></div>`;
-    }
-    body.innerHTML = html;
+  const body = document.getElementById('dictBody');
+  const extract = wiki.extract || wiki.description || '';
+  let html = renderHistoryHTML();
+  html += `<div class="dict-word-heading">${escH(wiki.title || term)}</div>`;
+  if (wiki.description) html += `<div class="dict-phonetic">${escH(wiki.description)}</div>`;
+  if (extract) html += `<div class="dict-section"><div class="dict-pos-badge">reference entry</div><div class="dict-definition">${escH(extract)}</div></div>`;
+  const page = wiki.content_urls?.desktop?.page;
+  if (page && /^https:\/\//.test(page)) html += `<div class="dict-source">Source: <a href="${escH(page)}" target="_blank" rel="noopener">Wikipedia</a></div>`;
+  body.innerHTML = html;
 }
 
 function cleanWiktionaryText(text) {
-    return String(text || '')
-        .replace(/^={2,}.*={2,}$/gm, '')
-        .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '$2')
-        .replace(/\[\[([^\]]+)\]\]/g, '$1')
-        .replace(/'''?|<[^>]+>/g, '')
-        .replace(/^\s*[*#;:]+\s*/gm, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
+  return String(text || '').replace(/^={2,}.*={2,}$/gm, '').replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '$2')
+    .replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/'''?|<[^>]+>/g, '').replace(/^\s*[*#;:]+\s*/gm, '')
+    .replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function renderWiktionaryResult(page, term) {
-    const body = document.getElementById('dictBody');
-    const text = cleanWiktionaryText(page.extract);
-    let html = renderHistoryHTML();
-    html += `<div class="dict-word-heading">${escH(page.title || term)}</div>`;
-    html += `<div class="dict-phonetic">Wiktionary entry</div>`;
-    const chunks = text.split(/\n{2,}/).map(s => s.trim()).filter(Boolean).slice(0, 12);
-    if (chunks.length) {
-        html += `<div class="dict-section">`;
-        chunks.forEach((chunk, i) => {
-            html += `<div class="dict-definition">${i + 1}. ${escH(chunk)}</div>`;
-        });
-        html += `</div>`;
-    }
-    html += `<div class="dict-source">Source: <a href="https://en.wiktionary.org/wiki/${encodeURIComponent((page.title || term).replace(/\s+/g, '_'))}" target="_blank" rel="noopener">Wiktionary</a></div>`;
-    body.innerHTML = html;
+  const body = document.getElementById('dictBody');
+  const text = cleanWiktionaryText(page.extract);
+  let html = renderHistoryHTML();
+  html += `<div class="dict-word-heading">${escH(page.title || term)}</div><div class="dict-phonetic">Wiktionary entry</div>`;
+  const chunks = text.split(/\n{2,}/).map(s => s.trim()).filter(Boolean).slice(0, 12);
+  if (chunks.length) {
+    html += `<div class="dict-section">` + chunks.map((c, i) => `<div class="dict-definition">${i + 1}. ${escH(c)}</div>`).join('') + `</div>`;
+  }
+  html += `<div class="dict-source">Source: <a href="https://en.wiktionary.org/wiki/${encodeURIComponent((page.title || term).replace(/\s+/g, '_'))}" target="_blank" rel="noopener">Wiktionary</a></div>`;
+  body.innerHTML = html;
 }
 
 function renderComponentResult(parts, phrase) {
-    const body = document.getElementById('dictBody');
-    let html = renderHistoryHTML();
-    html += `<div class="dict-word-heading">${escH(phrase)}</div>`;
-    html += `<div class="dict-phonetic">Phrase components</div>`;
-    html += `<div class="dict-section"><div class="dict-definition">No exact entry was found for this phrase, so the definitions of its words are shown below.</div></div>`;
-    parts.forEach(part => {
-        html += `<div class="dict-section"><div class="dict-pos-badge">${escH(part.word)}</div>`;
-        const meanings = part.entries.flatMap(entry => entry.meanings || []);
-        meanings.slice(0, 4).forEach(meaning => {
-            (meaning.definitions || []).slice(0, 4).forEach((def, i) => {
-                html += `<div class="dict-definition"><strong>${escH(meaning.partOfSpeech || 'definition')} ${i + 1}.</strong> ${escH(def.definition)}</div>`;
-                if (def.example) html += `<div class="dict-example">"${escH(def.example)}"</div>`;
-            });
-        });
-        html += `</div>`;
+  const body = document.getElementById('dictBody');
+  let html = renderHistoryHTML();
+  html += `<div class="dict-word-heading">${escH(phrase)}</div><div class="dict-phonetic">Phrase components</div>`;
+  html += `<div class="dict-section"><div class="dict-definition">No exact entry was found for this phrase, so the definitions of its words are shown below.</div></div>`;
+  parts.forEach(part => {
+    html += `<div class="dict-section"><div class="dict-pos-badge">${escH(part.word)}</div>`;
+    part.entries.flatMap(e => e.meanings || []).slice(0, 4).forEach(m => {
+      (m.definitions || []).slice(0, 4).forEach((def, i) => {
+        html += `<div class="dict-definition"><strong>${escH(m.partOfSpeech || 'definition')} ${i + 1}.</strong> ${escH(def.definition)}</div>`;
+        if (def.example) html += `<div class="dict-example">"${escH(def.example)}"</div>`;
+      });
     });
-    body.innerHTML = html;
+    html += `</div>`;
+  });
+  body.innerHTML = html;
 }
 
 function renderSuggestionResult(suggestions, term) {
-    const body = document.getElementById('dictBody');
-    let html = renderHistoryHTML();
-    html += `<div class="dict-error">No exact definition found for <strong>${escH(term)}</strong>.</div>`;
-    if (suggestions.length) {
-        html += `<div class="dict-section"><div class="dict-meta-label">Possible matches</div><div class="dict-synonyms">`;
-        suggestions.slice(0, 10).forEach(item => {
-            const suggestion = item.word || '';
-            if (!suggestion) return;
-            html += `<span class="dict-syn-pill" onclick="quickLookup('${escH(suggestion)}')">${escH(suggestion)}</span>`;
-        });
-        html += `</div></div>`;
-    }
-    body.innerHTML = html;
+  const body = document.getElementById('dictBody');
+  let html = renderHistoryHTML();
+  html += `<div class="dict-error">No exact definition found for <strong>${escH(term)}</strong>.</div>`;
+  if (suggestions.length) {
+    html += `<div class="dict-section"><div class="dict-meta-label">Possible matches</div><div class="dict-synonyms">`;
+    suggestions.slice(0, 10).forEach(item => {
+      if (item.word) html += `<span class="dict-syn-pill" onclick="quickLookup('${escH(item.word)}')">${escH(item.word)}</span>`;
+    });
+    html += `</div></div>`;
+  }
+  body.innerHTML = html;
 }
 
 function renderDictResult(entries, word) {
-    const body = document.getElementById('dictBody');
-    dictAudioUrls = {};
+  const body = document.getElementById('dictBody');
+  dictAudioUrls = {};
+  let html = renderHistoryHTML();
+  html += `<div class="dict-word-heading">${escH(entries[0].word || word)}</div>`;
 
-    let html = renderHistoryHTML();
-
-    html += `<div class="dict-word-heading">${escH(entries[0].word || word)}</div>`;
-
-    const phonetics = entries.flatMap(e => e.phonetics || []).filter(p => p.text);
-    const uniquePhonetics = [...new Map(phonetics.map(p => [p.text, p])).values()];
-    if (uniquePhonetics.length) {
-        const ph = uniquePhonetics[0];
-        html += `<div class="dict-phonetic">${escH(ph.text)}`;
-        const audioSrc = entries.flatMap(e => e.phonetics || []).find(p => p.audio)?.audio;
-        if (audioSrc) {
-            const audioId = 'aud_' + word;
-            dictAudioUrls[audioId] = audioSrc;
-            html += `<button class="dict-audio-btn" onclick="playDictAudio('${audioId}')">Play</button>`;
-        }
-        html += `</div>`;
+  const phonetics = entries.flatMap(e => e.phonetics || []).filter(p => p.text);
+  const uniquePhonetics = [...new Map(phonetics.map(p => [p.text, p])).values()];
+  if (uniquePhonetics.length) {
+    html += `<div class="dict-phonetic">${escH(uniquePhonetics[0].text)}`;
+    const audioSrc = entries.flatMap(e => e.phonetics || []).find(p => p.audio)?.audio;
+    if (audioSrc) {
+      dictAudioUrls['aud'] = audioSrc;
+      html += `<button class="dict-audio-btn" onclick="playDictAudio('aud')">Play</button>`;
     }
+    html += `</div>`;
+  }
 
-    const allMeanings = entries.flatMap(e => e.meanings || []);
-    const meaningsByPos = {};
-    allMeanings.forEach(m => {
-        const pos = m.partOfSpeech || 'other';
-        if (!meaningsByPos[pos]) meaningsByPos[pos] = [];
-        meaningsByPos[pos].push(...(m.definitions || []));
+  const allMeanings = entries.flatMap(e => e.meanings || []);
+  const byPos = {};
+  allMeanings.forEach(m => { const pos = m.partOfSpeech || 'other'; (byPos[pos] = byPos[pos] || []).push(...(m.definitions || [])); });
+  const order = ['noun','verb','adjective','adverb','pronoun','preposition','conjunction','interjection','other'];
+  const sorted = [...new Set([...order.filter(p => byPos[p]), ...Object.keys(byPos)])];
+
+  sorted.forEach(pos => {
+    const defs = byPos[pos];
+    if (!defs || !defs.length) return;
+    html += `<div class="dict-section"><div class="dict-pos-badge">${escH(pos)}</div>`;
+    defs.slice(0, 6).forEach((def, i) => {
+      html += `<div class="dict-definition"><strong>${i + 1}.</strong> ${escH(def.definition)}</div>`;
+      if (def.example) html += `<div class="dict-example">"${escH(def.example)}"</div>`;
     });
+    if (defs.length > 6) html += `<div style="font-size:12px;color:#999;padding-left:12px;margin-bottom:4px;">+${defs.length - 6} more definitions</div>`;
+    html += `</div>`;
+  });
 
-    const posOrder = ['noun','verb','adjective','adverb','pronoun','preposition','conjunction','interjection','other'];
-    const sortedPos = [...new Set([...posOrder.filter(p => meaningsByPos[p]), ...Object.keys(meaningsByPos)])];
-
-    sortedPos.forEach(pos => {
-        const defs = meaningsByPos[pos];
-        if (!defs || !defs.length) return;
-        html += `<div class="dict-section">`;
-        html += `<div class="dict-pos-badge">${escH(pos)}</div>`;
-        defs.slice(0, 6).forEach((def, i) => {
-            html += `<div class="dict-definition"><strong>${i + 1}.</strong> ${escH(def.definition)}</div>`;
-            if (def.example) html += `<div class="dict-example">"${escH(def.example)}"</div>`;
-        });
-        if (defs.length > 6) {
-            html += `<div style="font-size:12px;color:#999;padding-left:12px;margin-bottom:4px;">+${defs.length - 6} more definitions</div>`;
-        }
-        html += `</div>`;
-    });
-
-    const allSynonyms = [...new Set(
-        allMeanings.flatMap(m => [
-            ...(m.synonyms || []),
-            ...(m.definitions || []).flatMap(d => d.synonyms || [])
-        ])
-    )].slice(0, 18);
-
-    if (allSynonyms.length) {
-        html += `<div class="dict-divider"></div><div class="dict-section">`;
-        html += `<div class="dict-meta-label">Synonyms</div>`;
-        html += `<div class="dict-synonyms">${allSynonyms.map(s =>
-            `<span class="dict-syn-pill" onclick="quickLookup('${escH(s)}')">${escH(s)}</span>`
-        ).join('')}</div>`;
-        html += `</div>`;
-    }
-
-    const allAntonyms = [...new Set(
-        allMeanings.flatMap(m => [
-            ...(m.antonyms || []),
-            ...(m.definitions || []).flatMap(d => d.antonyms || [])
-        ])
-    )].slice(0, 10);
-
-    if (allAntonyms.length) {
-        html += `<div class="dict-divider"></div><div class="dict-section">`;
-        html += `<div class="dict-meta-label">Antonyms</div>`;
-        html += `<div class="dict-synonyms">${allAntonyms.map(s =>
-            `<span class="dict-syn-pill" style="background:#fff1f1;color:#c0392b;border-color:#f9c0c0;" onclick="quickLookup('${escH(s)}')">${escH(s)}</span>`
-        ).join('')}</div>`;
-        html += `</div>`;
-    }
-
-    const origins = entries.map(e => e.origin).filter(Boolean);
-    if (origins.length) {
-        html += `<div class="dict-divider"></div><div class="dict-section">`;
-        html += `<div class="dict-meta-label">Etymology / Origin</div>`;
-        html += `<div class="dict-origin">${escH(origins[0])}</div>`;
-        html += `</div>`;
-    }
-
-    const sourceUrls = [...new Set(entries.flatMap(e => e.sourceUrls || []))];
-    if (sourceUrls.length) {
-        html += `<div class="dict-source">Source: <a href="${sourceUrls[0]}" target="_blank">${sourceUrls[0]}</a></div>`;
-    }
-
-    body.innerHTML = html;
+  const collect = key => [...new Set(allMeanings.flatMap(m => [...(m[key] || []), ...(m.definitions || []).flatMap(d => d[key] || [])]))];
+  const syn = collect('synonyms').slice(0, 18);
+  if (syn.length) {
+    html += `<div class="dict-divider"></div><div class="dict-section"><div class="dict-meta-label">Synonyms</div><div class="dict-synonyms">` +
+      syn.map(s => `<span class="dict-syn-pill" onclick="quickLookup('${escH(s)}')">${escH(s)}</span>`).join('') + `</div></div>`;
+  }
+  const ant = collect('antonyms').slice(0, 10);
+  if (ant.length) {
+    html += `<div class="dict-divider"></div><div class="dict-section"><div class="dict-meta-label">Antonyms</div><div class="dict-synonyms">` +
+      ant.map(s => `<span class="dict-syn-pill" style="background:#fff1f1;color:#c0392b;border-color:#f9c0c0;" onclick="quickLookup('${escH(s)}')">${escH(s)}</span>`).join('') + `</div></div>`;
+  }
+  const origins = entries.map(e => e.origin).filter(Boolean);
+  if (origins.length) {
+    html += `<div class="dict-divider"></div><div class="dict-section"><div class="dict-meta-label">Etymology / Origin</div><div class="dict-origin">${escH(origins[0])}</div></div>`;
+  }
+  const src = [...new Set(entries.flatMap(e => e.sourceUrls || []))][0];
+  if (src && /^https?:\/\//.test(src)) html += `<div class="dict-source">Source: <a href="${escH(src)}" target="_blank" rel="noopener">${escH(src)}</a></div>`;
+  body.innerHTML = html;
 }
 
-function playDictAudio(audioId) {
-    const url = dictAudioUrls[audioId];
-    if (!url) return;
-    new Audio(url).play().catch(() => {});
+function playDictAudio(id) {
+  const url = dictAudioUrls[id];
+  if (url) new Audio(url).play().catch(() => {});
 }
-
 function quickLookup(word) {
-    document.getElementById('dictInput').value = word;
-    lookupWord();
+  document.getElementById('dictInput').value = word;
+  lookupWord();
 }
-
 function addToHistory(word) {
-    dictHistory = [word, ...dictHistory.filter(w => w !== word)].slice(0, 12);
-    localStorage.setItem('dictHistory', JSON.stringify(dictHistory));
+  dictHistory = [word, ...dictHistory.filter(w => w !== word)].slice(0, 12);
+  localStorage.setItem('dictHistory', JSON.stringify(dictHistory));
 }
-
 function renderHistoryHTML() {
-    if (!dictHistory.length) return '';
-    return `<div class="dict-history">${
-        dictHistory.map(w => `<span class="dict-hist-pill" onclick="quickLookup('${escH(w)}')">${escH(w)}</span>`).join('')
-    }</div>`;
+  if (!dictHistory.length) return '';
+  return `<div class="dict-history">${dictHistory.map(w => `<span class="dict-hist-pill" onclick="quickLookup('${escH(w)}')">${escH(w)}</span>`).join('')}</div>`;
 }
-
 function escH(str) {
-    return String(str)
-        .replace(/&/g,'&amp;')
-        .replace(/</g,'&lt;')
-        .replace(/>/g,'&gt;')
-        .replace(/"/g,'&quot;')
-        .replace(/'/g,'&#39;');
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
